@@ -1406,6 +1406,12 @@
           setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
           return;
         }
+
+        if (response.status === 400 || response.status === 429) {
+          errorBox.textContent = (backendData && (backendData.detail || backendData.message)) || 'Unable to dispatch OTP right now.';
+          errorBox.style.display = 'block';
+          return;
+        }
       } catch (networkErr) {
         backendOnline = false;
       } finally {
