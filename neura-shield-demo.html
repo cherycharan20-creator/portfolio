@@ -11,10 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Firebase Web SDK (v10), Portfolio OTP Config & Shared 5-Layer Cognitive Engine -->
-  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-  <script src="firebase-otp-config.js"></script>
+  <!-- Shared 5-Layer Cognitive Engine -->
   <script src="neura-shield-engine.js"></script>
 
   <style>
@@ -1321,83 +1318,10 @@
     // ----------------- AUTHENTICATION MANAGER ----------------- //
     const AUTH_STORAGE_KEY = 'neura_shield_user_session';
     const BACKEND_URL = 'http://127.0.0.1:8000';
-    const FB_CFG = window.NEURA_SHIELD_FIREBASE_CONFIG || {};
-    const FB_PROJECT_ID = FB_CFG.projectId || 'phishing-detection-using-ml';
-    const FB_REGION = FB_CFG.region || 'us-central1';
-
-    let firebaseAuth = null;
     let pendingAuthData = null;
     let otpCountdownInterval = null;
     let clientOtpMode = false;
     let clientGeneratedOtp = null;
-    let activeAuthProvider = 'firebase-cloud-functions'; // 'firebase-cloud-functions' | 'fastapi' | 'client-fallback'
-    let activeFunctionsBaseUrl = null;
-
-    // Initialize Firebase Web Auth SDK when config or local Auth Emulator is active
-    (function initFirebaseClient() {
-      const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-      const useEmulator =
-        isLocal &&
-        (new URLSearchParams(window.location.search).get('useEmulator') === '1' ||
-          FB_CFG.apiKey === '');
-      if (typeof firebase === 'undefined' || (!FB_CFG.apiKey && !useEmulator)) return;
-      try {
-        if (firebase.apps.length === 0) {
-          firebase.initializeApp({
-            apiKey: FB_CFG.apiKey || 'demo-emulator-api-key',
-            authDomain: FB_CFG.authDomain || `${FB_PROJECT_ID}.firebaseapp.com`,
-            projectId: FB_PROJECT_ID,
-            storageBucket: FB_CFG.storageBucket || `${FB_PROJECT_ID}.firebasestorage.app`,
-            messagingSenderId: FB_CFG.messagingSenderId || '123456789012',
-            appId: FB_CFG.appId || '1:123456789012:web:emulator0000000000'
-          });
-        }
-        firebaseAuth = firebase.auth();
-        if (useEmulator) {
-          firebaseAuth.useEmulator('http://127.0.0.1:9099');
-        }
-      } catch (err) {
-        console.warn('[FIREBASE INIT NOTICE]', err);
-      }
-    })();
-
-    function getCandidateFunctionsBases() {
-      if (FB_CFG.functionsBaseUrl) {
-        return [FB_CFG.functionsBaseUrl.replace(/\/$/, '')];
-      }
-      const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-      const useEmulator = new URLSearchParams(window.location.search).get('useEmulator') === '1';
-      const emulatorBase = `http://127.0.0.1:5001/${FB_PROJECT_ID}/${FB_REGION}`;
-      const prodBase = `https://${FB_REGION}-${FB_PROJECT_ID}.cloudfunctions.net`;
-      if (isLocal && useEmulator) return [emulatorBase];
-      if (isLocal) return [emulatorBase, prodBase];
-      return [prodBase];
-    }
-
-    async function callCloudOtpFunction(functionName, payload, timeoutMs = 6000) {
-      const bases = activeFunctionsBaseUrl ? [activeFunctionsBaseUrl] : getCandidateFunctionsBases();
-      for (const base of bases) {
-        const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const response = await fetch(`${base}/${functionName}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-          });
-          clearTimeout(tid);
-          const data = await response.json().catch(() => null);
-          if (data && typeof data.success === 'boolean') {
-            activeFunctionsBaseUrl = base;
-            return { reachable: true, ok: response.ok, status: response.status, data };
-          }
-        } catch (err) {
-          clearTimeout(tid);
-        }
-      }
-      return { reachable: false, ok: false, status: 0, data: null };
-    }
 
     function getAuthUser() {
       try {
@@ -1456,40 +1380,7 @@
       let backendData = null;
       let backendOnline = false;
 
-      // 1. Primary: Firebase Cloud Functions (sendEmailOtp -> Firestore -> Nodemailer SMTP)
-      try {
-        const cfRes = await callCloudOtpFunction('sendEmailOtp', { email, name });
-        if (cfRes.reachable) {
-          if (cfRes.ok && cfRes.data && cfRes.data.success) {
-            activeAuthProvider = 'firebase-cloud-functions';
-            clientOtpMode = false;
-            clientGeneratedOtp = null;
-            if (submitBtn) {
-              submitBtn.disabled = false;
-              submitBtn.innerHTML = originalBtnHtml;
-            }
-            document.getElementById('gate-step-email').style.display = 'none';
-            document.getElementById('gate-step-otp').style.display = 'block';
-            renderDeliverySuccess(email, 'Firebase Cloud Functions + Gmail SMTP');
-            document.getElementById('gate-otp-input').value = '';
-            startOtpCountdown(60);
-            setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
-            return;
-          }
-          // Cloud Function responded with a validation/rate-limit error (e.g., 429 cooldown)
-          if (cfRes.status === 400 || cfRes.status === 429) {
-            if (submitBtn) {
-              submitBtn.disabled = false;
-              submitBtn.innerHTML = originalBtnHtml;
-            }
-            errorBox.textContent = (cfRes.data && cfRes.data.message) || 'Unable to dispatch verification code.';
-            errorBox.style.display = 'block';
-            return;
-          }
-        }
-      } catch (cfErr) {}
-
-      // 2. Secondary: Local FastAPI backend if running on :8000
+      // Primary: Live FastAPI Backend (Gmail SMTP from cherycharan20@gmail.com)
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 9000);
@@ -1505,12 +1396,11 @@
         backendOnline = true;
 
         if (response.ok && backendData && backendData.email_sent) {
-          activeAuthProvider = 'fastapi';
           clientOtpMode = false;
           clientGeneratedOtp = null;
           document.getElementById('gate-step-email').style.display = 'none';
           document.getElementById('gate-step-otp').style.display = 'block';
-          renderDeliverySuccess(email, 'FastAPI SMTP Gateway');
+          renderDeliverySuccess(email, 'Gmail SMTP Gateway');
           document.getElementById('gate-otp-input').value = '';
           startOtpCountdown(60);
           setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
@@ -1525,8 +1415,7 @@
         }
       }
 
-      // 3. Offline Evaluator Fallback if neither Firebase Cloud Functions nor FastAPI is reachable
-      activeAuthProvider = 'client-fallback';
+      // Offline Evaluator Fallback if FastAPI backend is offline
       clientOtpMode = true;
       clientGeneratedOtp = String(Math.floor(100000 + Math.random() * 900000));
       document.getElementById('gate-step-email').style.display = 'none';
@@ -1593,7 +1482,7 @@
       }
     };
 
-    function renderDeliverySuccess(email, providerLabel = 'Firebase Cloud Functions + Gmail SMTP') {
+    function renderDeliverySuccess(email, providerLabel = 'Gmail SMTP Gateway') {
       const banner = document.getElementById('gate-delivery-banner');
       if (!banner) return;
       const safeEmail = email.replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1608,7 +1497,7 @@
               <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.9rem;">${safeEmail}</strong>
             </p>
             <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.35rem; line-height: 1.45;">
-              📱 <strong>Check your phone or email inbox</strong> (and Spam/Junk folder). Entering the 6-digit code verifies it via Cloud Functions and authenticates you with Firebase Auth.
+              📱 <strong>Check your phone or email inbox</strong> (and Spam/Junk folder). Entering the 6-digit code verifies your identity and unlocks the scanner.
             </p>
           </div>
         </div>
@@ -1662,39 +1551,6 @@
         if (resendBtn) {
           resendBtn.disabled = false;
           resendBtn.textContent = "Didn't receive code? Resend to Email";
-        }
-        return;
-      }
-
-      if (activeAuthProvider === 'firebase-cloud-functions') {
-        try {
-          const cfRes = await callCloudOtpFunction('sendEmailOtp', {
-            email: pendingAuthData.email,
-            name: pendingAuthData.name
-          });
-          if (cfRes.reachable && cfRes.ok && cfRes.data && cfRes.data.success) {
-            if (errorBox) {
-              errorBox.textContent = `A fresh 6-digit passcode has been sent to ${pendingAuthData.email}.`;
-              errorBox.style.display = 'block';
-              errorBox.style.borderColor = '#10b981';
-              errorBox.style.color = '#34d399';
-              errorBox.style.background = 'rgba(16, 185, 129, 0.15)';
-            }
-            startOtpCountdown(60);
-          } else if (errorBox) {
-            errorBox.textContent = (cfRes.data && cfRes.data.message) || 'Failed to resend verification code.';
-            errorBox.style.display = 'block';
-          }
-        } catch (err) {
-          if (errorBox) {
-            errorBox.textContent = 'Could not reach Firebase Cloud Function for resend.';
-            errorBox.style.display = 'block';
-          }
-        } finally {
-          if (resendBtn) {
-            resendBtn.disabled = false;
-            resendBtn.textContent = "Didn't receive code? Resend to Email";
-          }
         }
         return;
       }
@@ -1778,47 +1634,6 @@
         submitBtn.innerHTML = `<span>⏳ Verifying passcode...</span>`;
       }
 
-      if (activeAuthProvider === 'firebase-cloud-functions') {
-        try {
-          const cfRes = await callCloudOtpFunction('verifyEmailOtp', {
-            email: pendingAuthData.email,
-            otp: enteredCode
-          });
-
-          if (cfRes.reachable && cfRes.ok && cfRes.data && cfRes.data.success && cfRes.data.customToken) {
-            let firebaseUid = cfRes.data.uid || null;
-            if (firebaseAuth) {
-              if (activeFunctionsBaseUrl && activeFunctionsBaseUrl.startsWith('http://127.0.0.1:5001') && !firebaseAuth.emulatorConfig) {
-                firebaseAuth.useEmulator('http://127.0.0.1:9099');
-              }
-              const userCred = await firebaseAuth.signInWithCustomToken(cfRes.data.customToken);
-              if (userCred && userCred.user) {
-                firebaseUid = userCred.user.uid;
-              }
-            }
-            completeLogin(cfRes.data.displayName || pendingAuthData.name, cfRes.data.email || pendingAuthData.email, {
-              uid: firebaseUid,
-              authProvider: 'firebase-custom-token'
-            });
-            return;
-          }
-
-          const msg = (cfRes.data && cfRes.data.message) || 'Incorrect verification code. Please check your email and try again.';
-          errorBox.textContent = msg;
-          errorBox.style.display = 'block';
-          otpInput.focus();
-        } catch (err) {
-          errorBox.textContent = (err && err.message) || 'Firebase authentication failed during custom token sign-in.';
-          errorBox.style.display = 'block';
-        } finally {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = originalBtnHtml;
-          }
-        }
-        return;
-      }
-
       try {
         const resp = await fetch(`${BACKEND_URL}/api/verify-otp`, {
           method: 'POST',
@@ -1881,7 +1696,6 @@
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
       clientOtpMode = false;
       clientGeneratedOtp = null;
-      activeAuthProvider = 'firebase-cloud-functions';
       document.getElementById('gate-step-email').style.display = 'block';
       document.getElementById('gate-step-otp').style.display = 'none';
       document.getElementById('gate-step-success').style.display = 'none';
@@ -1893,9 +1707,6 @@
 
     function handleUserLogout() {
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
-      if (firebaseAuth) {
-        firebaseAuth.signOut().catch(() => {});
-      }
       localStorage.removeItem(AUTH_STORAGE_KEY);
       sessionStorage.clear();
       checkAuthGate();

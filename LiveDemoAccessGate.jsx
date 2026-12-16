@@ -9,9 +9,6 @@ import React, { useState, useEffect } from 'react';
 export default function LiveDemoAccessGate({
   demoUrl = 'http://127.0.0.1:8000',
   demoTitle = 'Live Project Demo',
-  functionsBaseUrl = 'https://us-central1-phishing-detection-using-ml.cloudfunctions.net',
-  firebaseAuth = null,
-  signInWithCustomTokenFn = null,
   serviceId = '',
   templateId = '',
   publicKey = '',
@@ -68,47 +65,23 @@ export default function LiveDemoAccessGate({
     let sentSuccessfully = false;
     let failureDetail = '';
 
-    // Strategy 1: Primary - Firebase Cloud Function (sendEmailOtp)
-    if (functionsBaseUrl) {
-      try {
-        const res = await fetch(`${functionsBaseUrl.replace(/\/$/, '')}/sendEmailOtp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, name: cleanEmail.split('@')[0] })
-        });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data && data.success) {
-          sentSuccessfully = true;
-          setSuccessMsg(`A 6-digit verification code has been dispatched via Firebase Cloud Functions to ${cleanEmail}. Please check your inbox!`);
-        } else if (data && data.message) {
-          failureDetail = data.message;
-        }
-      } catch (cfErr) {
-        failureDetail = 'Firebase Cloud Function unreachable.';
-      }
-    }
+    // Strategy 1: Primary - FastAPI Backend (smtp.gmail.com from cherycharan20@gmail.com)
+    try {
+      const res = await fetch('http://127.0.0.1:8000/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, name: cleanEmail.split('@')[0] })
+      });
+      const data = await res.json().catch(() => null);
 
-    // Strategy 2: FastAPI Backend (smtp.gmail.com from cherycharan20@gmail.com)
-    if (!sentSuccessfully) {
-      try {
-        const res = await fetch('http://127.0.0.1:8000/api/send-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, name: cleanEmail.split('@')[0] })
-        });
-        const data = await res.json().catch(() => null);
-
-        if (res.ok && data && data.email_sent) {
-          sentSuccessfully = true;
-          setSuccessMsg(`A 6-digit verification code has been dispatched from cherycharan20@gmail.com to ${cleanEmail}. Please check your phone or inbox!`);
-        } else if (!failureDetail) {
-          failureDetail = (data && (data.delivery_note || data.message)) || 'SMTP delivery not configured.';
-        }
-      } catch (backendErr) {
-        if (!failureDetail) {
-          failureDetail = 'FastAPI server offline at http://127.0.0.1:8000.';
-        }
+      if (res.ok && data && data.email_sent) {
+        sentSuccessfully = true;
+        setSuccessMsg(`A 6-digit verification code has been dispatched from cherycharan20@gmail.com to ${cleanEmail}. Please check your phone or inbox!`);
+      } else {
+        failureDetail = (data && (data.delivery_note || data.message)) || 'SMTP delivery not configured.';
       }
+    } catch (backendErr) {
+      failureDetail = 'FastAPI server offline at http://127.0.0.1:8000.';
     }
 
     // Strategy 2: If backend not available, try EmailJS if keys are provided
@@ -167,44 +140,19 @@ export default function LiveDemoAccessGate({
 
     setLoading(true);
     let verified = false;
-    let cloudError = '';
 
-    // 1. Primary: Verify via Firebase Cloud Function & sign in with Custom Token
-    if (functionsBaseUrl) {
-      try {
-        const resp = await fetch(`${functionsBaseUrl.replace(/\/$/, '')}/verifyEmailOtp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim().toLowerCase(), otp: cleanInput })
-        });
-        const data = await resp.json().catch(() => null);
-        if (resp.ok && data && data.success && data.customToken) {
-          if (firebaseAuth && signInWithCustomTokenFn) {
-            await signInWithCustomTokenFn(firebaseAuth, data.customToken);
-          } else if (firebaseAuth && typeof firebaseAuth.signInWithCustomToken === 'function') {
-            await firebaseAuth.signInWithCustomToken(data.customToken);
-          }
-          verified = true;
-        } else if (data && data.message) {
-          cloudError = data.message;
-        }
-      } catch (err) {}
-    }
-
-    // 2. Check with FastAPI Backend
-    if (!verified && !cloudError) {
-      try {
-        const resp = await fetch('http://127.0.0.1:8000/api/verify-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim().toLowerCase(), otp: cleanInput })
-        });
-        const data = await resp.json().catch(() => null);
-        if (resp.ok && data && data.success) {
-          verified = true;
-        }
-      } catch (err) {}
-    }
+    // Check with FastAPI Backend
+    try {
+      const resp = await fetch('http://127.0.0.1:8000/api/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), otp: cleanInput })
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && data && data.success) {
+        verified = true;
+      }
+    } catch (err) {}
 
     // Fallback client check if generated by EmailJS
     if (!verified && generatedOtp && otpExpiresAt) {
@@ -225,10 +173,10 @@ export default function LiveDemoAccessGate({
       const remaining = attemptsLeft - 1;
       setAttemptsLeft(remaining);
       if (remaining <= 0) {
-        setError(cloudError || 'Maximum invalid attempts reached. For security, please request a new verification code.');
+        setError('Maximum invalid attempts reached. For security, please request a new verification code.');
         setStep('email');
       } else {
-        setError(cloudError || `Incorrect verification code. Please check your email inbox and enter the exact 6-digit code (${remaining} attempt(s) remaining).`);
+        setError(`Incorrect verification code. Please check your email inbox and enter the exact 6-digit code (${remaining} attempt(s) remaining).`);
       }
     }
   }

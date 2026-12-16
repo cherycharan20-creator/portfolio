@@ -1107,7 +1107,7 @@ function initArchitectureModal() {
         },
         'node-api': {
             title: 'FastAPI REST Gateway + PostgreSQL (phishing_db) Audit Logging',
-            desc: 'Validates requests with PBKDF2-HMAC-SHA256 & Firebase Email OTP custom tokens, logs predictions into PostgreSQL url_predictions via psycopg2, and returns real-time JSON verdicts.'
+            desc: 'Validates requests with PBKDF2-HMAC-SHA256 & Gmail SMTP OTP verification, logs predictions into PostgreSQL url_predictions via psycopg2, and returns real-time JSON verdicts.'
         }
     };
 
