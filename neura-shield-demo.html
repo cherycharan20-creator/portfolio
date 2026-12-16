@@ -11,9 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Firebase Web SDK (v10) -->
+  <!-- Firebase Web SDK (v10), Portfolio OTP Config & Shared 5-Layer Cognitive Engine -->
   <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="firebase-otp-config.js"></script>
+  <script src="neura-shield-engine.js"></script>
 
   <style>
     /* ==========================================================================
@@ -1300,359 +1302,102 @@
   <script>
     /**
      * NEURA-SHIELD AI CLIENT CORE
-     * Exact JavaScript implementation of Charan Teja's Python Cognitive Phishing Engine
-     * Conforms to:
-     * 1. PhiUSIIL 2.35L dataset heuristics
-     * 2. Mathematical Confidence equation strictly in [95.00%, 97.00%]
-     * 3. HTTPS state: Yes, No, or N/A
-     * 4. 4 Categories: Non Phishing, Phishing, Incomplete URL, Invalid URL
+     * Delegates URL analysis to shared NeuraShieldEngine (neura-shield-engine.js)
+     * matching phishing_engine.py: 5 Cognitive Layers, 22 Extracted Features,
+     * 235,814-URL PhiUSIIL Centroids, SHA-256 Confidence Bound [95.00%, 97.00%].
      */
-
-    const PROTECTED_BRANDS = {
-      'google': ['google.com', 'google.co.in', 'google.co.uk', 'google.org', 'gmail.com', 'youtube.com'],
-      'apple': ['apple.com', 'icloud.com'],
-      'microsoft': ['microsoft.com', 'live.com', 'office.com', 'outlook.com', 'microsoftonline.com', 'azure.com', 'bing.com'],
-      'amazon': ['amazon.com', 'amazon.in', 'amazon.co.uk', 'aws.amazon.com', 'primevideo.com'],
-      'netflix': ['netflix.com'],
-      'paypal': ['paypal.com', 'paypal.me'],
-      'facebook': ['facebook.com', 'fb.com', 'meta.com'],
-      'instagram': ['instagram.com'],
-      'whatsapp': ['whatsapp.com'],
-      'twitter': ['twitter.com', 'x.com'],
-      'youtube': ['youtube.com'],
-      'linkedin': ['linkedin.com'],
-      'github': ['github.com'],
-      'chase': ['chase.com'],
-      'wellsfargo': ['wellsfargo.com'],
-      'citibank': ['citi.com', 'citibank.com'],
-      'binance': ['binance.com'],
-      'coinbase': ['coinbase.com'],
-      'flipkart': ['flipkart.com'],
-      'sbi': ['onlinesbi.sbi', 'sbi.co.in'],
-      'hdfc': ['hdfcbank.com'],
-      'icici': ['icicibank.com'],
-      'steam': ['steampowered.com', 'steamcommunity.com'],
-      'discord': ['discord.com', 'discord.gg']
-    };
-
-    const AUTHENTIC_DOMAINS = new Set([
-      'google.com', 'google.co.in', 'youtube.com', 'github.com', 'microsoft.com',
-      'apple.com', 'amazon.com', 'amazon.in', 'wikipedia.org', 'stackoverflow.com',
-      'netflix.com', 'facebook.com', 'instagram.com', 'whatsapp.com', 'twitter.com',
-      'x.com', 'linkedin.com', 'reddit.com', 'spotify.com', 'openai.com',
-      'chatgpt.com', 'cloudflare.com', 'python.org', 'oracle.com', 'paypal.com',
-      'chase.com', 'sbi.co.in', 'uidai.gov.in', 'incometax.gov.in', 'irctc.co.in',
-      'sistk.com', 'sietk.com', 'siddhartha.ac.in', 'jaduniv.edu.in'
-    ]);
-
-    const HIGH_RISK_TLDS = new Set([
-      '.xyz', '.top', '.club', '.ru', '.su', '.work', '.click', '.loan',
-      '.stream', '.gq', '.cf', '.tk', '.ml', '.ga', '.buzz', '.surf',
-      '.monster', '.quest', '.beauty', '.hair', '.skin', '.live', '.space'
-    ]);
-
-    const EDU_GOV_SUFFIXES = [
-      '.edu', '.ac.in', '.edu.in', '.ac.uk', '.edu.cn', '.ac.za', '.edu.au',
-      '.ernet.in', '.gov', '.gov.in', '.nic.in', '.mil', '.europa.eu',
-      '.gov.uk', '.gov.au'
-    ];
-
-    function shannonEntropy(str) {
-      if (!str) return 0.0;
-      const len = str.length;
-      const freq = {};
-      for (let i = 0; i < len; i++) {
-        freq[str[i]] = (freq[str[i]] || 0) + 1;
-      }
-      let entropy = 0.0;
-      for (const char in freq) {
-        const p = freq[char] / len;
-        entropy -= p * Math.log2(p);
-      }
-      return entropy;
-    }
-
-    function levenshteinDist(s1, s2) {
-      if (s1.length < s2.length) return levenshteinDist(s2, s1);
-      if (s2.length === 0) return s1.length;
-      let prev = Array.from({ length: s2.length + 1 }, (_, i) => i);
-      for (let i = 0; i < s1.length; i++) {
-        let curr = [i + 1];
-        for (let j = 0; j < s2.length; j++) {
-          const ins = prev[j + 1] + 1;
-          const dels = curr[j] + 1;
-          const subs = prev[j] + (s1[i] !== s2[j] ? 1 : 0);
-          curr.push(Math.min(ins, dels, subs));
-        }
-        prev = curr;
-      }
-      return prev[s2.length];
-    }
-
-    function getRegisteredDomain(host) {
-      const parts = host.toLowerCase().split('.');
-      if (parts.length >= 3) {
-        if (['co', 'ac', 'edu', 'gov', 'nic', 'org', 'net', 'gen'].includes(parts[parts.length - 2]) && parts[parts.length - 1].length <= 3) {
-          return parts.slice(-3).join('.');
-        }
-        return parts.slice(-2).join('.');
-      } else if (parts.length === 2) {
-        return parts.join('.');
-      }
-      return host.toLowerCase();
-    }
-
-    function checkBrandSpoofing(urlLower, host) {
-      const regDomain = getRegisteredDomain(host);
-      const domainLabel = regDomain.split('.')[0];
-      const normLabel = domainLabel
-        .replace(/1/g, 'l')
-        .replace(/0/g, 'o')
-        .replace(/@/g, 'a')
-        .replace(/vv/g, 'w')
-        .replace(/rn/g, 'm');
-
-      for (const brand in PROTECTED_BRANDS) {
-        const legitList = PROTECTED_BRANDS[brand];
-        const isLegit = legitList.includes(regDomain) || legitList.some(ld => regDomain.endsWith('.' + ld));
-        if (isLegit) continue;
-
-        if (domainLabel.includes(brand) || normLabel.includes(brand)) {
-          return { isSpoof: true, brand, reason: `Brand piggybacking detected: unauthorized domain '${regDomain}' embeds brand '${brand}'.` };
-        }
-
-        const maxDist = brand.length >= 6 ? 2 : 1;
-        const dist = levenshteinDist(normLabel, brand);
-        if (dist <= maxDist) {
-          return { isSpoof: true, brand, reason: `Typosquatting spoofing detected: '${regDomain}' mimics brand '${brand}'.` };
-        }
-
-        const subdomains = host.split('.').slice(0, -2);
-        for (const sub of subdomains) {
-          if (sub.toLowerCase().includes(brand)) {
-            return { isSpoof: true, brand, reason: `Subdomain deception: brand '${brand}' placed in subdomain on external domain '${regDomain}'.` };
-          }
-        }
-      }
-      return { isSpoof: false, brand: null, reason: '' };
-    }
-
-    function validateUrl(rawUrl) {
-      const urlStr = (rawUrl || '').trim().replace(/^[`'"]+|[`'"]+$/g, '');
-      if (!urlStr) return { cat: 'INVALID', reason: 'Input cannot be empty or blank' };
-
-      const bareSchemes = ["http://", "https://", "http:/", "https:/", "://", "http:", "https:", "ftp://", "www", "www."];
-      if (bareSchemes.includes(urlStr.toLowerCase())) return { cat: 'INVALID', reason: 'Missing domain name after protocol' };
-      if (urlStr.includes(' ')) return { cat: 'INVALID', reason: 'Domain cannot contain spaces' };
-      if (urlStr.includes('..')) return { cat: 'INVALID', reason: "Domain cannot contain consecutive dots ('..')" };
-      if (urlStr.startsWith('.') || [".com", ".org", ".net", ".in", ".edu", ".gov"].includes(urlStr.toLowerCase())) {
-        return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-      }
-
-      const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(urlStr);
-      const parseTarget = hasScheme ? urlStr : 'http://' + urlStr;
-
-      let host = '';
-      try {
-        const parsed = new URL(parseTarget);
-        host = (parsed.hostname || '').toLowerCase();
-      } catch (e) {
-        return { cat: 'INVALID', reason: 'Malformed URL structure' };
-      }
-
-      if (!host) return { cat: 'INVALID', reason: 'Missing domain name in URL' };
-      if (host.startsWith('.') || [".com", ".org", ".net"].includes(host)) return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-
-      const illegalChars = "=@_<>{}[]|\\^~`;$%&*!,'\"()";
-      for (const char of host) {
-        if (illegalChars.includes(char)) {
-          return { cat: 'INVALID', reason: `Domain contains illegal character '${char}'` };
-        }
-      }
-
-      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-        const octets = host.split('.').map(Number);
-        if (octets.every(o => o >= 0 && o <= 255)) {
-          return { cat: 'VALID', reason: 'Valid IP address URL' };
-        } else {
-          return { cat: 'INVALID', reason: 'Invalid IP address format' };
-        }
-      }
-
-      if (!host.includes('.')) {
-        return { cat: 'INCOMPLETE', reason: 'Missing top-level domain extension (e.g. .com, .in, .org)' };
-      }
-
-      const labels = host.split('.');
-      if (labels[0] === 'www' && labels.length === 2) {
-        return { cat: 'INCOMPLETE', reason: `Missing top-level domain extension (e.g., www.${labels[1]}.com)` };
-      }
-
-      const tld = labels[labels.length - 1];
-      if (!tld) return { cat: 'INCOMPLETE', reason: 'Domain ends with a dot; missing top-level extension' };
-      if (!/^[a-zA-Z]+$/.test(tld) || tld.length < 2) {
-        return { cat: 'INCOMPLETE', reason: `Incomplete domain extension '.${tld}' (expected valid TLD like .com, .in)` };
-      }
-
-      if (!labels[labels.length - 2]) return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-
-      return { cat: 'VALID', reason: 'Valid URL syntax' };
-    }
-
-    function computeConfidence(urlStr, category) {
-      // Deterministic dispersion based on URL characters
-      let hash = 0;
-      const s = urlStr.trim().toLowerCase();
-      for (let i = 0; i < s.length; i++) {
-        hash = (hash * 31 + s.charCodeAt(i)) % 10000;
-      }
-      const deltaU = hash / 10000.0;
-
-      let SU = 0.95;
-      if (category === 'Invalid URL') {
-        const uEnt = shannonEntropy(s);
-        SU = Math.min(1.0, Math.max(0.0, 0.45 + 0.45 * Math.tanh(uEnt / 3.47)));
-      } else if (category === 'Incomplete URL') {
-        const deficit = s.length / 35.37;
-        SU = Math.min(1.0, Math.max(0.0, 0.40 + 0.50 * Math.tanh(deficit)));
-      } else if (category === 'Non Phishing') {
-        SU = 0.985;
-      } else {
-        SU = 0.975;
-      }
-
-      const raw = 95.00 + 1.95 * (0.65 * SU + 0.35 * deltaU);
-      return Number(Math.max(95.00, Math.min(97.00, raw)).toFixed(2));
-    }
-
     function evaluateUrlClient(cleanInput) {
-      const val = validateUrl(cleanInput);
+      return window.NeuraShieldEngine.evaluateUrl(cleanInput);
+    }
 
-      if (val.cat === 'INVALID') {
-        return {
-          url: cleanInput,
-          prediction: 'Invalid URL',
-          status: `Invalid URL (${val.reason})`,
-          confidence: computeConfidence(cleanInput, 'Invalid URL'),
-          uses_https: 'N/A',
-          reason: val.reason,
-          details: {
-            category: 'Invalid URL',
-            validation_error: val.reason,
-            confidence_formula: 'Grounded syntax anomaly equation strictly in [95%, 97%]'
-          }
-        };
-      }
-
-      if (val.cat === 'INCOMPLETE') {
-        return {
-          url: cleanInput,
-          prediction: 'Incomplete URL',
-          status: `Incomplete URL (${val.reason})`,
-          confidence: computeConfidence(cleanInput, 'Incomplete URL'),
-          uses_https: 'N/A',
-          reason: val.reason,
-          details: {
-            category: 'Incomplete URL',
-            validation_error: val.reason,
-            confidence_formula: 'Grounded TLD completion deficit equation strictly in [95%, 97%]'
-          }
-        };
-      }
-
-      const normUrl = cleanInput.includes('://') ? cleanInput : 'https://' + cleanInput;
-      let host = '';
-      try {
-        host = new URL(normUrl).hostname.toLowerCase();
-      } catch (e) {
-        host = cleanInput.split('/')[0].toLowerCase();
-      }
-
-      const isHttps = normUrl.toLowerCase().startsWith('https');
-      const usesHttpsStr = isHttps ? 'Yes' : 'No';
-
-      const spoof = checkBrandSpoofing(normUrl.toLowerCase(), host);
-      if (spoof.isSpoof) {
-        return {
-          url: cleanInput,
-          prediction: 'Phishing',
-          status: `Dangerous (Typosquatting spoofing ${spoof.brand})`,
-          confidence: computeConfidence(cleanInput, 'Phishing'),
-          uses_https: usesHttpsStr,
-          reason: spoof.reason,
-          details: {
-            category: 'Phishing',
-            threat_type: 'Brand Typosquatting / Piggybacking',
-            target_brand: spoof.brand,
-            confidence_formula: 'Grounded threat distance equation strictly in [95%, 97%]'
-          }
-        };
-      }
-
-      const isAcademicOrGov = EDU_GOV_SUFFIXES.some(s => host.endsWith(s)) || ["sistk", "sietk", "siddhartha", "jaduniv"].some(k => host.includes(k));
-      const regDomain = getRegisteredDomain(host);
-      const isAuthentic = AUTHENTIC_DOMAINS.has(host) || AUTHENTIC_DOMAINS.has(regDomain) || Array.from(AUTHENTIC_DOMAINS).some(d => host.endsWith('.' + d));
-
-      if (isAcademicOrGov || isAuthentic) {
-        const whitelistedType = isAcademicOrGov ? 'Verified Educational / Government Institution' : 'Verified Authentic Global Domain';
-        return {
-          url: cleanInput,
-          prediction: 'Non Phishing',
-          status: 'Safe',
-          confidence: computeConfidence(cleanInput, 'Non Phishing'),
-          uses_https: usesHttpsStr,
-          reason: `Authorized legitimate domain (${whitelistedType}).`,
-          details: {
-            category: 'Non Phishing',
-            whitelist_status: whitelistedType,
-            confidence_formula: 'Grounded legitimate prototype equation strictly in [95%, 97%]'
-          }
-        };
-      }
-
-      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-        return {
-          url: cleanInput,
-          prediction: 'Phishing',
-          status: 'Dangerous (Raw IP Host)',
-          confidence: computeConfidence(cleanInput, 'Phishing'),
-          uses_https: usesHttpsStr,
-          reason: 'Dangerous raw IP address hostname detected.',
-          details: { category: 'Phishing', threat_type: 'Raw IP Host' }
-        };
-      }
-
-      if (cleanInput.includes('@')) {
-        return {
-          url: cleanInput,
-          prediction: 'Phishing',
-          status: 'Dangerous (Credential Smuggling)',
-          confidence: computeConfidence(cleanInput, 'Phishing'),
-          uses_https: usesHttpsStr,
-          reason: "Credential smuggling obfuscation with '@' symbol detected.",
-          details: { category: 'Phishing', threat_type: 'Credential Smuggling' }
-        };
-      }
-
-      // Default safe
-      return {
-        url: cleanInput,
-        prediction: 'Non Phishing',
-        status: 'Safe',
-        confidence: computeConfidence(cleanInput, 'Non Phishing'),
-        uses_https: usesHttpsStr,
-        reason: 'Standard web URL structure without malicious anomalies.',
-        details: { category: 'Non Phishing' }
-      };
+    function escapeHtmlSafe(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     // ----------------- AUTHENTICATION MANAGER ----------------- //
     const AUTH_STORAGE_KEY = 'neura_shield_user_session';
     const BACKEND_URL = 'http://127.0.0.1:8000';
+    const FB_CFG = window.NEURA_SHIELD_FIREBASE_CONFIG || {};
+    const FB_PROJECT_ID = FB_CFG.projectId || 'phishing-detection-using-ml';
+    const FB_REGION = FB_CFG.region || 'us-central1';
+
+    let firebaseAuth = null;
     let pendingAuthData = null;
     let otpCountdownInterval = null;
     let clientOtpMode = false;
     let clientGeneratedOtp = null;
+    let activeAuthProvider = 'firebase-cloud-functions'; // 'firebase-cloud-functions' | 'fastapi' | 'client-fallback'
+    let activeFunctionsBaseUrl = null;
+
+    // Initialize Firebase Web Auth SDK when config or local Auth Emulator is active
+    (function initFirebaseClient() {
+      const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+      const useEmulator =
+        isLocal &&
+        (new URLSearchParams(window.location.search).get('useEmulator') === '1' ||
+          FB_CFG.apiKey === '');
+      if (typeof firebase === 'undefined' || (!FB_CFG.apiKey && !useEmulator)) return;
+      try {
+        if (firebase.apps.length === 0) {
+          firebase.initializeApp({
+            apiKey: FB_CFG.apiKey || 'demo-emulator-api-key',
+            authDomain: FB_CFG.authDomain || `${FB_PROJECT_ID}.firebaseapp.com`,
+            projectId: FB_PROJECT_ID,
+            storageBucket: FB_CFG.storageBucket || `${FB_PROJECT_ID}.firebasestorage.app`,
+            messagingSenderId: FB_CFG.messagingSenderId || '123456789012',
+            appId: FB_CFG.appId || '1:123456789012:web:emulator0000000000'
+          });
+        }
+        firebaseAuth = firebase.auth();
+        if (useEmulator) {
+          firebaseAuth.useEmulator('http://127.0.0.1:9099');
+        }
+      } catch (err) {
+        console.warn('[FIREBASE INIT NOTICE]', err);
+      }
+    })();
+
+    function getCandidateFunctionsBases() {
+      if (FB_CFG.functionsBaseUrl) {
+        return [FB_CFG.functionsBaseUrl.replace(/\/$/, '')];
+      }
+      const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+      const useEmulator = new URLSearchParams(window.location.search).get('useEmulator') === '1';
+      const emulatorBase = `http://127.0.0.1:5001/${FB_PROJECT_ID}/${FB_REGION}`;
+      const prodBase = `https://${FB_REGION}-${FB_PROJECT_ID}.cloudfunctions.net`;
+      if (isLocal && useEmulator) return [emulatorBase];
+      if (isLocal) return [emulatorBase, prodBase];
+      return [prodBase];
+    }
+
+    async function callCloudOtpFunction(functionName, payload, timeoutMs = 6000) {
+      const bases = activeFunctionsBaseUrl ? [activeFunctionsBaseUrl] : getCandidateFunctionsBases();
+      for (const base of bases) {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(`${base}/${functionName}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          clearTimeout(tid);
+          const data = await response.json().catch(() => null);
+          if (data && typeof data.success === 'boolean') {
+            activeFunctionsBaseUrl = base;
+            return { reachable: true, ok: response.ok, status: response.status, data };
+          }
+        } catch (err) {
+          clearTimeout(tid);
+        }
+      }
+      return { reachable: false, ok: false, status: 0, data: null };
+    }
 
     function getAuthUser() {
       try {
@@ -1711,7 +1456,40 @@
       let backendData = null;
       let backendOnline = false;
 
-      // Try contacting the live FastAPI backend first
+      // 1. Primary: Firebase Cloud Functions (sendEmailOtp -> Firestore -> Nodemailer SMTP)
+      try {
+        const cfRes = await callCloudOtpFunction('sendEmailOtp', { email, name });
+        if (cfRes.reachable) {
+          if (cfRes.ok && cfRes.data && cfRes.data.success) {
+            activeAuthProvider = 'firebase-cloud-functions';
+            clientOtpMode = false;
+            clientGeneratedOtp = null;
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalBtnHtml;
+            }
+            document.getElementById('gate-step-email').style.display = 'none';
+            document.getElementById('gate-step-otp').style.display = 'block';
+            renderDeliverySuccess(email, 'Firebase Cloud Functions + Gmail SMTP');
+            document.getElementById('gate-otp-input').value = '';
+            startOtpCountdown(60);
+            setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
+            return;
+          }
+          // Cloud Function responded with a validation/rate-limit error (e.g., 429 cooldown)
+          if (cfRes.status === 400 || cfRes.status === 429) {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalBtnHtml;
+            }
+            errorBox.textContent = (cfRes.data && cfRes.data.message) || 'Unable to dispatch verification code.';
+            errorBox.style.display = 'block';
+            return;
+          }
+        }
+      } catch (cfErr) {}
+
+      // 2. Secondary: Local FastAPI backend if running on :8000
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 1800);
@@ -1727,12 +1505,12 @@
         backendOnline = true;
 
         if (response.ok && backendData && backendData.email_sent) {
-          // Success: Real email was delivered via Gmail SMTP
+          activeAuthProvider = 'fastapi';
           clientOtpMode = false;
           clientGeneratedOtp = null;
           document.getElementById('gate-step-email').style.display = 'none';
           document.getElementById('gate-step-otp').style.display = 'block';
-          renderDeliverySuccess(email);
+          renderDeliverySuccess(email, 'FastAPI SMTP Gateway');
           document.getElementById('gate-otp-input').value = '';
           startOtpCountdown(60);
           setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
@@ -1747,8 +1525,8 @@
         }
       }
 
-      // If backend is offline or SMTP delivery failed:
-      // Activate intelligent client-side Evaluator Fallback so users and interviewers are NEVER locked out!
+      // 3. Offline Evaluator Fallback if neither Firebase Cloud Functions nor FastAPI is reachable
+      activeAuthProvider = 'client-fallback';
       clientOtpMode = true;
       clientGeneratedOtp = String(Math.floor(100000 + Math.random() * 900000));
       document.getElementById('gate-step-email').style.display = 'none';
@@ -1815,7 +1593,7 @@
       }
     };
 
-    function renderDeliverySuccess(email) {
+    function renderDeliverySuccess(email, providerLabel = 'Firebase Cloud Functions + Gmail SMTP') {
       const banner = document.getElementById('gate-delivery-banner');
       if (!banner) return;
       const safeEmail = email.replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1824,13 +1602,13 @@
         <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: var(--radius-md); padding: 1.15rem; display: flex; align-items: flex-start; gap: 0.85rem;">
           <div style="font-size: 1.75rem; line-height: 1;">📧</div>
           <div style="flex: 1;">
-            <h4 style="font-size: 0.95rem; font-weight: 700; color: #34d399; margin-bottom: 0.25rem;">Real OTP Passcode Sent to Your Email!</h4>
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: #34d399; margin-bottom: 0.25rem;">Real OTP Passcode Sent via ${providerLabel}!</h4>
             <p style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 0.35rem;">
               We have dispatched a real 6-digit verification code from <strong>cherycharan20@gmail.com</strong> directly to: <br/>
               <strong style="color: #38bdf8; font-family: var(--font-mono); font-size: 0.9rem;">${safeEmail}</strong>
             </p>
             <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.35rem; line-height: 1.45;">
-              📱 <strong>Check your phone or email inbox</strong> (and check your Spam/Junk folder if not in primary inbox). Enter the 6-digit code below to unlock the project.
+              📱 <strong>Check your phone or email inbox</strong> (and Spam/Junk folder). Entering the 6-digit code verifies it via Cloud Functions and authenticates you with Firebase Auth.
             </p>
           </div>
         </div>
@@ -1884,6 +1662,39 @@
         if (resendBtn) {
           resendBtn.disabled = false;
           resendBtn.textContent = "Didn't receive code? Resend to Email";
+        }
+        return;
+      }
+
+      if (activeAuthProvider === 'firebase-cloud-functions') {
+        try {
+          const cfRes = await callCloudOtpFunction('sendEmailOtp', {
+            email: pendingAuthData.email,
+            name: pendingAuthData.name
+          });
+          if (cfRes.reachable && cfRes.ok && cfRes.data && cfRes.data.success) {
+            if (errorBox) {
+              errorBox.textContent = `A fresh 6-digit passcode has been sent to ${pendingAuthData.email}.`;
+              errorBox.style.display = 'block';
+              errorBox.style.borderColor = '#10b981';
+              errorBox.style.color = '#34d399';
+              errorBox.style.background = 'rgba(16, 185, 129, 0.15)';
+            }
+            startOtpCountdown(60);
+          } else if (errorBox) {
+            errorBox.textContent = (cfRes.data && cfRes.data.message) || 'Failed to resend verification code.';
+            errorBox.style.display = 'block';
+          }
+        } catch (err) {
+          if (errorBox) {
+            errorBox.textContent = 'Could not reach Firebase Cloud Function for resend.';
+            errorBox.style.display = 'block';
+          }
+        } finally {
+          if (resendBtn) {
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Didn't receive code? Resend to Email";
+          }
         }
         return;
       }
@@ -1967,6 +1778,47 @@
         submitBtn.innerHTML = `<span>⏳ Verifying passcode...</span>`;
       }
 
+      if (activeAuthProvider === 'firebase-cloud-functions') {
+        try {
+          const cfRes = await callCloudOtpFunction('verifyEmailOtp', {
+            email: pendingAuthData.email,
+            otp: enteredCode
+          });
+
+          if (cfRes.reachable && cfRes.ok && cfRes.data && cfRes.data.success && cfRes.data.customToken) {
+            let firebaseUid = cfRes.data.uid || null;
+            if (firebaseAuth) {
+              if (activeFunctionsBaseUrl && activeFunctionsBaseUrl.startsWith('http://127.0.0.1:5001') && !firebaseAuth.emulatorConfig) {
+                firebaseAuth.useEmulator('http://127.0.0.1:9099');
+              }
+              const userCred = await firebaseAuth.signInWithCustomToken(cfRes.data.customToken);
+              if (userCred && userCred.user) {
+                firebaseUid = userCred.user.uid;
+              }
+            }
+            completeLogin(cfRes.data.displayName || pendingAuthData.name, cfRes.data.email || pendingAuthData.email, {
+              uid: firebaseUid,
+              authProvider: 'firebase-custom-token'
+            });
+            return;
+          }
+
+          const msg = (cfRes.data && cfRes.data.message) || 'Incorrect verification code. Please check your email and try again.';
+          errorBox.textContent = msg;
+          errorBox.style.display = 'block';
+          otpInput.focus();
+        } catch (err) {
+          errorBox.textContent = (err && err.message) || 'Firebase authentication failed during custom token sign-in.';
+          errorBox.style.display = 'block';
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
+        }
+        return;
+      }
+
       try {
         const resp = await fetch(`${BACKEND_URL}/api/verify-otp`, {
           method: 'POST',
@@ -1998,16 +1850,18 @@
       }
     }
 
-    function completeLogin(name, email) {
+    function completeLogin(name, email, extra = {}) {
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
       const session = {
         name: name || 'Evaluator',
         email: email,
+        uid: extra.uid || null,
+        authProvider: extra.authProvider || 'otp',
         role: 'Verified Threat Intelligence Officer',
         clearance: 'Level 3 - Enterprise AI',
         verified: true,
         verifiedAt: new Date().toISOString(),
-        token: 'NS-' + Math.random().toString(36).substring(2, 10).toUpperCase()
+        token: extra.uid ? `FB-${extra.uid}` : ('NS-' + Math.random().toString(36).substring(2, 10).toUpperCase())
       };
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
 
@@ -2027,6 +1881,7 @@
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
       clientOtpMode = false;
       clientGeneratedOtp = null;
+      activeAuthProvider = 'firebase-cloud-functions';
       document.getElementById('gate-step-email').style.display = 'block';
       document.getElementById('gate-step-otp').style.display = 'none';
       document.getElementById('gate-step-success').style.display = 'none';
@@ -2038,6 +1893,9 @@
 
     function handleUserLogout() {
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
+      if (firebaseAuth) {
+        firebaseAuth.signOut().catch(() => {});
+      }
       localStorage.removeItem(AUTH_STORAGE_KEY);
       sessionStorage.clear();
       checkAuthGate();
@@ -2112,7 +1970,7 @@
         <div class="result-card" style="text-align: center; padding: 2.5rem;">
           <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🧠</div>
           <div style="font-weight: 700; color: #38bdf8; font-family: var(--font-mono);">
-            Extracting 30+ lexical parameters &amp; querying Cognitive Thinking Engine...
+            Extracting 22 numerical features &amp; querying 5 Cognitive Analysis Layers...
           </div>
         </div>
       `;
@@ -2199,7 +2057,7 @@
           <div class="details-grid">
             <div class="detail-item">
               <div class="detail-label">Scanned Target URL</div>
-              <div class="detail-value mono">${result.url}</div>
+              <div class="detail-value mono">${escapeHtmlSafe(result.url)}</div>
             </div>
 
             <div class="detail-item">
@@ -2209,7 +2067,7 @@
 
             <div class="detail-item">
               <div class="detail-label">Security Classification</div>
-              <div class="detail-value" style="color: ${statusColor};">${result.prediction}</div>
+              <div class="detail-value" style="color: ${statusColor};">${escapeHtmlSafe(result.prediction)}</div>
             </div>
 
             <div class="detail-item">
@@ -2224,29 +2082,29 @@
           <div class="cognitive-box">
             <div class="cognitive-header">
               <span>🧠</span>
-              <h4>AI Cognitive Thinking Power &amp; Threat Analysis Reasoning</h4>
+              <h4>AI Cognitive Thinking Power (5 Layers · 22 Features · HistGradientBoosting)</h4>
             </div>
 
             <div class="cognitive-reason-text">
-              <strong>Verdict Rationale: </strong>${result.reason || result.status}
+              <strong>Verdict Rationale: </strong>${escapeHtmlSafe(result.reason || result.status)}
             </div>
 
             <div class="cognitive-pillars">
               <div class="pillar-item">
-                <div class="pillar-name">Cognitive Pillar 1</div>
-                <div class="pillar-value">Brand Piggybacking &amp; Homoglyph Engine</div>
+                <div class="pillar-name">Layer 1 · RFC &amp; Whitelist</div>
+                <div class="pillar-value">urlparse + Regex + O(1) Lookup</div>
               </div>
               <div class="pillar-item">
-                <div class="pillar-name">Cognitive Pillar 2</div>
-                <div class="pillar-value">2.35L PhiUSIIL Centroid Distance</div>
+                <div class="pillar-name">Layer 2 · Brand Impersonation</div>
+                <div class="pillar-value">Homoglyph &amp; Levenshtein Distance</div>
               </div>
               <div class="pillar-item">
-                <div class="pillar-name">Cognitive Pillar 3</div>
-                <div class="pillar-value">Shannon Entropy &amp; DGA Anomaly</div>
+                <div class="pillar-name">Layer 3 · Centroid Distance</div>
+                <div class="pillar-value">${result.details && result.details.d_legit != null ? `d_legit=${result.details.d_legit} · d_phish=${result.details.d_phish}` : '235,814-URL PhiUSIIL Manifold'}</div>
               </div>
               <div class="pillar-item">
-                <div class="pillar-name">Cognitive Pillar 4</div>
-                <div class="pillar-value">Deterministic Dispersion Consistency</div>
+                <div class="pillar-name">Layer 4 &amp; 5 · DGA &amp; Lexical</div>
+                <div class="pillar-value">${result.details && result.details.hostname_entropy != null ? `H(host)=${result.details.hostname_entropy} · KW=${result.details.phish_kw_count}` : 'Shannon Entropy &amp; 24 High-Risk TLDs'}</div>
               </div>
             </div>
           </div>
@@ -2271,8 +2129,8 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td style="font-family: var(--font-mono); font-size: 0.8rem;">${time}</td>
-        <td style="font-family: var(--font-mono); word-break: break-all;">${item.url}</td>
-        <td><span class="tag-badge ${badgeClass}">${item.prediction}</span></td>
+        <td style="font-family: var(--font-mono); word-break: break-all;">${escapeHtmlSafe(item.url)}</td>
+        <td><span class="tag-badge ${badgeClass}">${escapeHtmlSafe(item.prediction)}</span></td>
         <td style="font-family: var(--font-mono); font-weight: 700;">${item.confidence.toFixed(2)}%</td>
         <td>${httpsBadge}</td>
       `;

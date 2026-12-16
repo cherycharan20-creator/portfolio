@@ -644,323 +644,11 @@ function initSkillSearch() {
 }
 
 // ============================================================================
-// 10. Interactive Phishing Detection Heuristic Scanner 2.0 (Live Simulator)
+// 10. NEURA-SHIELD AI: Shared 5-Layer Cognitive Phishing Intelligence Engine
+// Delegates to window.NeuraShieldEngine (neura-shield-engine.js)
 // ============================================================================
-// ============================================================================
-// 10. NEURA-SHIELD AI: Cognitive Phishing Intelligence Engine (Charan Teja)
-// Ported from downloads_project/project-backend 1successful/phishing_engine.py
-// ============================================================================
-const COGNITIVE_BRANDS = {
-    'google': ['google.com', 'google.co.in', 'google.co.uk', 'google.org', 'gmail.com', 'youtube.com'],
-    'apple': ['apple.com', 'icloud.com'],
-    'microsoft': ['microsoft.com', 'live.com', 'office.com', 'outlook.com', 'microsoftonline.com', 'azure.com', 'bing.com'],
-    'amazon': ['amazon.com', 'amazon.in', 'amazon.co.uk', 'aws.amazon.com', 'primevideo.com'],
-    'netflix': ['netflix.com'],
-    'paypal': ['paypal.com', 'paypal.me'],
-    'facebook': ['facebook.com', 'fb.com', 'meta.com'],
-    'instagram': ['instagram.com'],
-    'whatsapp': ['whatsapp.com'],
-    'twitter': ['twitter.com', 'x.com'],
-    'youtube': ['youtube.com'],
-    'linkedin': ['linkedin.com'],
-    'github': ['github.com'],
-    'chase': ['chase.com'],
-    'wellsfargo': ['wellsfargo.com'],
-    'citibank': ['citi.com', 'citibank.com'],
-    'binance': ['binance.com'],
-    'coinbase': ['coinbase.com'],
-    'flipkart': ['flipkart.com'],
-    'sbi': ['onlinesbi.sbi', 'sbi.co.in'],
-    'hdfc': ['hdfcbank.com'],
-    'icici': ['icicibank.com'],
-    'steam': ['steampowered.com', 'steamcommunity.com'],
-    'discord': ['discord.com', 'discord.gg']
-};
-
-const COGNITIVE_AUTHENTIC_DOMAINS = new Set([
-    'google.com', 'google.co.in', 'youtube.com', 'github.com', 'microsoft.com',
-    'apple.com', 'amazon.com', 'amazon.in', 'wikipedia.org', 'stackoverflow.com',
-    'netflix.com', 'facebook.com', 'instagram.com', 'whatsapp.com', 'twitter.com',
-    'x.com', 'linkedin.com', 'reddit.com', 'spotify.com', 'openai.com',
-    'chatgpt.com', 'cloudflare.com', 'python.org', 'oracle.com', 'paypal.com',
-    'chase.com', 'sbi.co.in', 'uidai.gov.in', 'incometax.gov.in', 'irctc.co.in',
-    'sistk.com', 'sietk.com', 'siddhartha.ac.in', 'jaduniv.edu.in'
-]);
-
-const COGNITIVE_EDU_GOV = [
-    '.edu', '.ac.in', '.edu.in', '.ac.uk', '.edu.cn', '.ac.za', '.edu.au',
-    '.ernet.in', '.gov', '.gov.in', '.nic.in', '.mil', '.europa.eu',
-    '.gov.uk', '.gov.au'
-];
-
-function calcShannonEntropy(str) {
-    if (!str) return 0.0;
-    const len = str.length;
-    const freq = {};
-    for (let i = 0; i < len; i++) {
-        freq[str[i]] = (freq[str[i]] || 0) + 1;
-    }
-    let entropy = 0.0;
-    for (const char in freq) {
-        const p = freq[char] / len;
-        entropy -= p * Math.log2(p);
-    }
-    return entropy;
-}
-
-function calcLevenshteinDist(s1, s2) {
-    if (s1.length < s2.length) return calcLevenshteinDist(s2, s1);
-    if (s2.length === 0) return s1.length;
-    let prev = Array.from({ length: s2.length + 1 }, (_, i) => i);
-    for (let i = 0; i < s1.length; i++) {
-        let curr = [i + 1];
-        for (let j = 0; j < s2.length; j++) {
-            const ins = prev[j + 1] + 1;
-            const dels = curr[j] + 1;
-            const subs = prev[j] + (s1[i] !== s2[j] ? 1 : 0);
-            curr.push(Math.min(ins, dels, subs));
-        }
-        prev = curr;
-    }
-    return prev[s2.length];
-}
-
-function getApexDomain(host) {
-    const parts = host.toLowerCase().split('.');
-    if (parts.length >= 3) {
-        if (['co', 'ac', 'edu', 'gov', 'nic', 'org', 'net', 'gen'].includes(parts[parts.length - 2]) && parts[parts.length - 1].length <= 3) {
-            return parts.slice(-3).join('.');
-        }
-        return parts.slice(-2).join('.');
-    } else if (parts.length === 2) {
-        return parts.join('.');
-    }
-    return host.toLowerCase();
-}
-
-function checkBrandCognitiveSpoof(urlLower, host) {
-    const regDomain = getApexDomain(host);
-    const domainLabel = regDomain.split('.')[0];
-    const normLabel = domainLabel
-        .replace(/1/g, 'l')
-        .replace(/0/g, 'o')
-        .replace(/@/g, 'a')
-        .replace(/vv/g, 'w')
-        .replace(/rn/g, 'm');
-
-    for (const brand in COGNITIVE_BRANDS) {
-        const legitList = COGNITIVE_BRANDS[brand];
-        const isLegit = legitList.includes(regDomain) || legitList.some(ld => regDomain.endsWith('.' + ld));
-        if (isLegit) continue;
-
-        if (domainLabel.includes(brand) || normLabel.includes(brand)) {
-            return { isSpoof: true, brand, reason: `Brand piggybacking detected: unauthorized domain '${regDomain}' embeds brand '${brand}'.` };
-        }
-
-        const maxDist = brand.length >= 6 ? 2 : 1;
-        const dist = calcLevenshteinDist(normLabel, brand);
-        if (dist <= maxDist) {
-            return { isSpoof: true, brand, reason: `Typosquatting spoofing detected: '${regDomain}' mimics brand '${brand}'.` };
-        }
-
-        const subdomains = host.split('.').slice(0, -2);
-        for (const sub of subdomains) {
-            if (sub.toLowerCase().includes(brand)) {
-                return { isSpoof: true, brand, reason: `Subdomain deception: brand '${brand}' placed in subdomain on external domain '${regDomain}'.` };
-            }
-        }
-    }
-    return { isSpoof: false, brand: null, reason: '' };
-}
-
-function validateUrlSyntax(rawUrl) {
-    const urlStr = (rawUrl || '').trim().replace(/^[`'"]+|[`'"]+$/g, '');
-    if (!urlStr) return { cat: 'INVALID', reason: 'Input cannot be empty or blank' };
-
-    const bareSchemes = ["http://", "https://", "http:/", "https:/", "://", "http:", "https:", "ftp://", "www", "www."];
-    if (bareSchemes.includes(urlStr.toLowerCase())) return { cat: 'INVALID', reason: 'Missing domain name after protocol' };
-    if (urlStr.includes(' ')) return { cat: 'INVALID', reason: 'Domain cannot contain spaces' };
-    if (urlStr.includes('..')) return { cat: 'INVALID', reason: "Domain cannot contain consecutive dots ('..')" };
-    if (urlStr.startsWith('.') || [".com", ".org", ".net", ".in", ".edu", ".gov"].includes(urlStr.toLowerCase())) {
-        return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-    }
-
-    const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(urlStr);
-    const parseTarget = hasScheme ? urlStr : 'http://' + urlStr;
-
-    let host = '';
-    try {
-        const parsed = new URL(parseTarget);
-        host = (parsed.hostname || '').toLowerCase();
-    } catch (e) {
-        return { cat: 'INVALID', reason: 'Malformed URL structure' };
-    }
-
-    if (!host) return { cat: 'INVALID', reason: 'Missing domain name in URL' };
-    if (host.startsWith('.') || [".com", ".org", ".net"].includes(host)) return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-
-    const illegalChars = "=@_<>{}[]|\\^~`;$%&*!,'\"()";
-    for (const char of host) {
-        if (illegalChars.includes(char)) {
-            return { cat: 'INVALID', reason: `Domain contains illegal character '${char}'` };
-        }
-    }
-
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-        const octets = host.split('.').map(Number);
-        if (octets.every(o => o >= 0 && o <= 255)) {
-            return { cat: 'VALID', reason: 'Valid IP address URL' };
-        } else {
-            return { cat: 'INVALID', reason: 'Invalid IP address format' };
-        }
-    }
-
-    if (!host.includes('.')) {
-        return { cat: 'INCOMPLETE', reason: 'Missing top-level domain extension (e.g. .com, .in, .org)' };
-    }
-
-    const labels = host.split('.');
-    if (labels[0] === 'www' && labels.length === 2) {
-        return { cat: 'INCOMPLETE', reason: `Missing top-level domain extension (e.g., www.${labels[1]}.com)` };
-    }
-
-    const tld = labels[labels.length - 1];
-    if (!tld) return { cat: 'INCOMPLETE', reason: 'Domain ends with a dot; missing top-level extension' };
-    if (!/^[a-zA-Z]+$/.test(tld) || tld.length < 2) {
-        return { cat: 'INCOMPLETE', reason: `Incomplete domain extension '.${tld}' (expected valid TLD like .com, .in)` };
-    }
-
-    if (!labels[labels.length - 2]) return { cat: 'INVALID', reason: 'Missing domain name before extension' };
-
-    return { cat: 'VALID', reason: 'Valid URL syntax' };
-}
-
-function calcMathematicalBound(urlStr, category) {
-    let hash = 0;
-    const s = urlStr.trim().toLowerCase();
-    for (let i = 0; i < s.length; i++) {
-        hash = (hash * 31 + s.charCodeAt(i)) % 10000;
-    }
-    const deltaU = hash / 10000.0;
-
-    let SU = 0.95;
-    if (category === 'Invalid URL') {
-        const uEnt = calcShannonEntropy(s);
-        SU = Math.min(1.0, Math.max(0.0, 0.45 + 0.45 * Math.tanh(uEnt / 3.47)));
-    } else if (category === 'Incomplete URL') {
-        const deficit = s.length / 35.37;
-        SU = Math.min(1.0, Math.max(0.0, 0.40 + 0.50 * Math.tanh(deficit)));
-    } else if (category === 'Non Phishing') {
-        SU = 0.985;
-    } else {
-        SU = 0.975;
-    }
-
-    const raw = 95.00 + 1.95 * (0.65 * SU + 0.35 * deltaU);
-    return Number(Math.max(95.00, Math.min(97.00, raw)).toFixed(2));
-}
-
 function evaluateNeuraShield(cleanInput) {
-    const val = validateUrlSyntax(cleanInput);
-
-    if (val.cat === 'INVALID') {
-        return {
-            url: cleanInput,
-            prediction: 'Invalid URL',
-            status: `Invalid URL (${val.reason})`,
-            confidence: calcMathematicalBound(cleanInput, 'Invalid URL'),
-            uses_https: 'N/A',
-            reason: val.reason,
-            details: { category: 'Invalid URL', validation_error: val.reason }
-        };
-    }
-
-    if (val.cat === 'INCOMPLETE') {
-        return {
-            url: cleanInput,
-            prediction: 'Incomplete URL',
-            status: `Incomplete URL (${val.reason})`,
-            confidence: calcMathematicalBound(cleanInput, 'Incomplete URL'),
-            uses_https: 'N/A',
-            reason: val.reason,
-            details: { category: 'Incomplete URL', validation_error: val.reason }
-        };
-    }
-
-    const normUrl = cleanInput.includes('://') ? cleanInput : 'https://' + cleanInput;
-    let host = '';
-    try {
-        host = new URL(normUrl).hostname.toLowerCase();
-    } catch (e) {
-        host = cleanInput.split('/')[0].toLowerCase();
-    }
-
-    const isHttps = normUrl.toLowerCase().startsWith('https');
-    const usesHttpsStr = isHttps ? 'Yes' : 'No';
-
-    const spoof = checkBrandCognitiveSpoof(normUrl.toLowerCase(), host);
-    if (spoof.isSpoof) {
-        return {
-            url: cleanInput,
-            prediction: 'Phishing',
-            status: `Dangerous (Typosquatting spoofing ${spoof.brand})`,
-            confidence: calcMathematicalBound(cleanInput, 'Phishing'),
-            uses_https: usesHttpsStr,
-            reason: spoof.reason,
-            details: { category: 'Phishing', threat_type: 'Brand Typosquatting / Piggybacking', target_brand: spoof.brand }
-        };
-    }
-
-    const isAcademicOrGov = COGNITIVE_EDU_GOV.some(s => host.endsWith(s)) || ["sistk", "sietk", "siddhartha", "jaduniv"].some(k => host.includes(k));
-    const regDomain = getApexDomain(host);
-    const isAuthentic = COGNITIVE_AUTHENTIC_DOMAINS.has(host) || COGNITIVE_AUTHENTIC_DOMAINS.has(regDomain) || Array.from(COGNITIVE_AUTHENTIC_DOMAINS).some(d => host.endsWith('.' + d));
-
-    if (isAcademicOrGov || isAuthentic) {
-        const whitelistedType = isAcademicOrGov ? 'Verified Educational / Government Institution' : 'Verified Authentic Global Domain';
-        return {
-            url: cleanInput,
-            prediction: 'Non Phishing',
-            status: 'Safe',
-            confidence: calcMathematicalBound(cleanInput, 'Non Phishing'),
-            uses_https: usesHttpsStr,
-            reason: `Authorized legitimate domain (${whitelistedType}).`,
-            details: { category: 'Non Phishing', whitelist_status: whitelistedType }
-        };
-    }
-
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-        return {
-            url: cleanInput,
-            prediction: 'Phishing',
-            status: 'Dangerous (Raw IP Host)',
-            confidence: calcMathematicalBound(cleanInput, 'Phishing'),
-            uses_https: usesHttpsStr,
-            reason: 'Dangerous raw IP address hostname detected.',
-            details: { category: 'Phishing', threat_type: 'Raw IP Host' }
-        };
-    }
-
-    if (cleanInput.includes('@')) {
-        return {
-            url: cleanInput,
-            prediction: 'Phishing',
-            status: 'Dangerous (Credential Smuggling)',
-            confidence: calcMathematicalBound(cleanInput, 'Phishing'),
-            uses_https: usesHttpsStr,
-            reason: "Credential smuggling obfuscation with '@' symbol detected.",
-            details: { category: 'Phishing', threat_type: 'Credential Smuggling' }
-        };
-    }
-
-    return {
-        url: cleanInput,
-        prediction: 'Non Phishing',
-        status: 'Safe',
-        confidence: calcMathematicalBound(cleanInput, 'Non Phishing'),
-        uses_https: usesHttpsStr,
-        reason: 'Standard web URL structure without malicious anomalies.',
-        details: { category: 'Non Phishing' }
-    };
+    return window.NeuraShieldEngine.evaluateUrl(cleanInput);
 }
 
 // ============================================================================
@@ -1402,24 +1090,24 @@ function initArchitectureModal() {
     const nodes = modal.querySelectorAll('.arch-node');
     const nodeData = {
         'node-input': {
-            title: 'URL Ingestion & Lexical Sanitization',
-            desc: 'Sub-millisecond input decoding, URI syntax verification, Punycode normalization, and special character sanitization preventing buffer injection attacks.'
+            title: 'Layer 1: RFC URL Parser, Regex Validation & O(1) Whitelist',
+            desc: 'Splits raw URLs via RFC urlparse (scheme, host, path, query), filters broken syntax into Invalid URL vs Incomplete URL (HTTPS = N/A), and verifies authentic academic/gov domains in O(1) hash time.'
         },
         'node-features': {
-            title: '30+ Lexical & Domain Feature Extraction',
-            desc: 'Extracts Shannon entropy, URL length, subdomain depth, token frequency, IP masking flag, SSL certificate validation parameters, and domain registrar age.'
+            title: 'Layer 2 & Feature Extractor: 22 Numerical Features + Brand Spoofing',
+            desc: 'Extracts 22 structural, lexical, entropy, and vowel-ratio features while detecting Homoglyphs (1->l, 0->o, 3->e, 5->s, @->a), Brand Piggybacking, and Levenshtein edit distance across 25 protected brands.'
         },
         'node-norm': {
-            title: 'Feature Normalization & Collinearity Pruning',
-            desc: 'Standardizes high-dimensional numeric arrays and applies mutual information thresholds to prevent collinearity and reduce compute latency by ~25%.'
+            title: 'Layers 3–5: Centroid Distance, Shannon Entropy DGA & Lexical TLD Match',
+            desc: 'Computes Z-score Standardized Euclidean Distance to the 235,814-URL PhiUSIIL centroids + tanh squashing, detects DGA domain randomness via Shannon entropy, and matches 21 bait keywords + 24 high-risk TLDs.'
         },
         'node-fusion': {
-            title: 'Weighted Ensemble Consensus Engine',
-            desc: 'Fuses Random Forest (45% weight for high feature stability) + Support Vector Machine (35% for boundary separation) + Deep Neural Network (20%) achieving verified 95%+ accuracy.'
+            title: 'Histogram Gradient Boosting (99.57% Acc) + SHA-256 Calibration',
+            desc: 'Evaluated 10 ML classifiers (Logistic Regression, Decision Tree, Random Forest, SVM, Naive Bayes, k-NN, AdaBoost, Gradient Boosting, XGBoost, HistGradientBoosting) and calibrated output via P(u) = 95.00 + 1.95*(0.65*S(u) + 0.35*delta(u)).'
         },
         'node-api': {
-            title: 'Sub-150ms FastAPI REST Gateway',
-            desc: 'Asynchronous Python microservice packaging model inference into an enterprise RESTful endpoint with CORS security, JWT rate-limiting, and Swagger OpenAPI docs.'
+            title: 'FastAPI REST Gateway + PostgreSQL (phishing_db) Audit Logging',
+            desc: 'Validates requests with PBKDF2-HMAC-SHA256 & Firebase Email OTP custom tokens, logs predictions into PostgreSQL url_predictions via psycopg2, and returns real-time JSON verdicts.'
         }
     };
 

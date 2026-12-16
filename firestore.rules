@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model
+// ============================================================================
+//
+// Custom Email OTP Authentication Backend (Server-Only Firestore Storage)
+//
+// Collection: otp_codes
+// Document ID: {emailHash} (SHA-256 hash of normalized lowercase email address)
+// Access Pattern: Read and written EXCLUSIVELY by Firebase Cloud Functions via
+//                 the Firebase Admin SDK (which bypasses Security Rules).
+//                 All client SDK access (read, list, create, update, delete)
+//                 is unconditionally denied.
+// Assumed Fields (managed server-side by Cloud Functions):
+//   - otpHash: string (required, salted cryptographic hash of the OTP)
+//   - salt: string (required, per-challenge cryptographic salt)
+//   - expiresAt: timestamp (required, OTP expiration timestamp)
+//   - attempts: int (required, failed verification attempt counter)
+//   - createdAt: timestamp (required, immutable creation timestamp)
+//   - lastSentAt: timestamp (optional, timestamp of most recent OTP dispatch)
+//   - sendCount: int (optional, rate-limit dispatch counter)
+//   - lockedUntil: timestamp (optional, temporary lockout timestamp)
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Helper Functions
+    // ========================================================================
+
+    // Check if the caller has a verified Firebase Auth context
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller matches the target user ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ========================================================================
+    // Collection Rules
+    // ========================================================================
+
+    // OTP verification challenges and rate-limit metadata.
+    // SECURITY INVARIANT: Clients MUST NEVER read, list, create, update, or
+    // delete any document in `otp_codes`. Only trusted Cloud Functions using
+    // the Firebase Admin SDK are permitted to access this collection.
+    match /otp_codes/{emailHash} {
+      allow read, write: if false;
+
+      // Explicitly deny any nested subcollections under otp_codes/{emailHash}
+      match /{subcollection=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny: block all client reads and writes across all other
+    // collections and documents unless explicitly permitted above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

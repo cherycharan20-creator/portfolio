@@ -661,7 +661,7 @@
                                 Universal Phishing &amp; Cognitive Threat Scanner
                             </h2>
                             <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                                Charan's signature AI cybersecurity platform detects zero-day phishing, brand typosquatting, and adversarial domains in real time. Features 30+ lexical parameters, homoglyph substitution heuristics, and deterministic mathematical confidence bounds. Connected to local FastAPI backend (<code class="text-cyan-300 font-mono text-xs">:8000</code>) with automatic client-side neural fallback.
+                                Charan's signature AI cybersecurity platform detects zero-day phishing, brand typosquatting, and adversarial domains in real time. Combines <strong class="text-cyan-300">5 AI Cognitive Analysis Layers</strong>, <strong class="text-cyan-300">10 Custom Mathematical &amp; Security Algorithms</strong>, <strong class="text-cyan-300">22 Extracted URL Features</strong>, and <strong class="text-cyan-300">Histogram Gradient Boosting</strong> (winner of 10 evaluated ML classifiers at 99.57% test accuracy across 235,814 URLs). Connected to FastAPI (<code class="text-cyan-300 font-mono text-xs">:8000</code>) with full client-side cognitive parity.
                             </p>
 
                             <!-- Key Architecture Feature Pills -->
@@ -669,29 +669,29 @@
                                 <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-start gap-3">
                                     <span class="text-xl">🧠</span>
                                     <div>
-                                        <div class="text-xs font-bold text-white font-mono">Cognitive Similarity Brain</div>
-                                        <div class="text-[11px] text-slate-400">Centroid distance against 235k PhiUSIIL dataset vectors</div>
+                                        <div class="text-xs font-bold text-white font-mono">5 Cognitive Layers · 22 Features</div>
+                                        <div class="text-[11px] text-slate-400">Centroid distance, Shannon entropy &amp; 21 bait keywords across 235,814 URLs</div>
                                     </div>
                                 </div>
                                 <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-start gap-3">
                                     <span class="text-xl">🛡️</span>
                                     <div>
-                                        <div class="text-xs font-bold text-white font-mono">Homoglyph Typosquatting Defense</div>
-                                        <div class="text-[11px] text-slate-400">Detects character spoofs (e.g. paypa1.com, googlertw.com)</div>
+                                        <div class="text-xs font-bold text-white font-mono">Homoglyph &amp; Levenshtein Defense</div>
+                                        <div class="text-[11px] text-slate-400">Catches look-alikes (paypa1.com, googl3.com, googlertw.com)</div>
                                     </div>
                                 </div>
                                 <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-start gap-3">
                                     <span class="text-xl">🔒</span>
                                     <div>
-                                        <div class="text-xs font-bold text-white font-mono">Real-Time TLS &amp; Protocol Auditing</div>
-                                        <div class="text-[11px] text-slate-400">Strict N/A handling for invalid &amp; incomplete URL syntax</div>
+                                        <div class="text-xs font-bold text-white font-mono">RFC Parser &amp; HTTPS Intelligence</div>
+                                        <div class="text-[11px] text-slate-400">Tri-state Yes / No / N/A handling for invalid &amp; incomplete URLs</div>
                                     </div>
                                 </div>
                                 <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-start gap-3">
                                     <span class="text-xl">⚡</span>
                                     <div>
-                                        <div class="text-xs font-bold text-white font-mono">Dual-Engine Microservice</div>
-                                        <div class="text-[11px] text-slate-400">FastAPI backend (:8000) with client-side neural fallback</div>
+                                        <div class="text-xs font-bold text-white font-mono">HistGradientBoosting + SHA-256</div>
+                                        <div class="text-[11px] text-slate-400">99.57% test accuracy &amp; deterministic [95.00% – 97.00%] bounds</div>
                                     </div>
                                 </div>
                             </div>
@@ -1076,28 +1076,28 @@
             <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2">
                 <div class="arch-node p-3 rounded-xl border border-slate-800 text-center space-y-1" data-node="node-input">
                     <div class="text-cyan-400 text-lg"><i class="fa-solid fa-arrow-right-to-bracket"></i></div>
-                    <div class="text-[11px] font-bold text-white font-mono">1. URL Ingestion</div>
-                    <div class="text-[9px] text-slate-400">Decodes &amp; normalizes URI tokens</div>
+                    <div class="text-[11px] font-bold text-white font-mono">1. RFC &amp; Syntax</div>
+                    <div class="text-[9px] text-slate-400">urlparse, Regex &amp; O(1) Whitelist</div>
                 </div>
                 <div class="arch-node p-3 rounded-xl border border-slate-800 text-center space-y-1" data-node="node-features">
                     <div class="text-blue-400 text-lg"><i class="fa-solid fa-list-check"></i></div>
-                    <div class="text-[11px] font-bold text-white font-mono">2. Feature Extraction</div>
-                    <div class="text-[9px] text-slate-400">30+ Lexical, SSL &amp; Host Heuristics</div>
+                    <div class="text-[11px] font-bold text-white font-mono">2. 22 Features</div>
+                    <div class="text-[9px] text-slate-400">Homoglyph, Levenshtein &amp; Entropy</div>
                 </div>
                 <div class="arch-node p-3 rounded-xl border border-slate-800 text-center space-y-1" data-node="node-norm">
                     <div class="text-purple-400 text-lg"><i class="fa-solid fa-sliders"></i></div>
-                    <div class="text-[11px] font-bold text-white font-mono">3. Normalization</div>
-                    <div class="text-[9px] text-slate-400">Collinearity pruning &amp; PCA</div>
+                    <div class="text-[11px] font-bold text-white font-mono">3. Centroids &amp; DGA</div>
+                    <div class="text-[9px] text-slate-400">Z-Score Distance &amp; tanh Squashing</div>
                 </div>
                 <div class="arch-node p-3 rounded-xl border border-slate-800 text-center space-y-1" data-node="node-fusion">
                     <div class="text-emerald-400 text-lg"><i class="fa-solid fa-layer-group"></i></div>
-                    <div class="text-[11px] font-bold text-white font-mono">4. Weighted Fusion</div>
-                    <div class="text-[9px] text-slate-400">Random Forest + SVM + DNN</div>
+                    <div class="text-[11px] font-bold text-white font-mono">4. HistGradBoost</div>
+                    <div class="text-[9px] text-slate-400">99.57% Acc · SHA-256 Calibration</div>
                 </div>
                 <div class="arch-node p-3 rounded-xl border border-slate-800 text-center space-y-1" data-node="node-api">
                     <div class="text-cyan-400 text-lg"><i class="fa-solid fa-bolt"></i></div>
-                    <div class="text-[11px] font-bold text-white font-mono">5. Fast API Return</div>
-                    <div class="text-[9px] text-slate-400">&lt;150ms Verdict &amp; Threat Score</div>
+                    <div class="text-[11px] font-bold text-white font-mono">5. FastAPI + DB</div>
+                    <div class="text-[9px] text-slate-400">PostgreSQL Audit &amp; JSON Verdict</div>
                 </div>
             </div>
 
@@ -1109,7 +1109,7 @@
             </div>
 
             <div class="pt-4 border-t border-slate-800 flex justify-between items-center text-xs">
-                <span class="text-slate-400 font-mono">Benchmarked Classification Accuracy: <strong class="text-cyan-400">95%+</strong></span>
+                <span class="text-slate-400 font-mono">HistGradientBoosting Test Accuracy: <strong class="text-cyan-400">99.57%</strong> (235,814 URLs)</span>
                 <button onclick="document.getElementById('arch-modal-close').click()" class="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-semibold transition">
                     Done
                 </button>
@@ -1282,7 +1282,8 @@
     <!-- Toast Notification Element -->
     <div id="toast"></div>
 
-    <!-- Core Portfolio Logic -->
+    <!-- Core Portfolio & Shared 5-Layer Cognitive Engine -->
+    <script src="neura-shield-engine.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

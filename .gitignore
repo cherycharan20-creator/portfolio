@@ -1,11 +1,18 @@
 # Dependencies
 node_modules/
+functions/node_modules/
+functions/lib/
 package-lock.json
 
 # Environment & Private Configuration
 email_config.json
 *.env
 *.env.local
+functions/.env
+functions/.env.*
+functions/.secret.local
+firebase-debug.log
+firebase-debug.*.log
 
 # Submodules / Sub-repositories
 downloads_project/
