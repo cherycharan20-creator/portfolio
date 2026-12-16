@@ -1607,7 +1607,8 @@
       const otpInput = document.getElementById('gate-otp-input');
       const errorBox = document.getElementById('gate-otp-error');
       const submitBtn = e.target.querySelector('button[type="submit"]');
-      const enteredCode = otpInput.value.trim();
+      const enteredCode = otpInput.value.replace(/\D/g, '');
+      otpInput.value = enteredCode;
 
       if (!enteredCode || enteredCode.length !== 6) {
         errorBox.textContent = 'Please enter the complete 6-digit verification code.';
@@ -1654,6 +1655,14 @@
           const msg = (data && (data.message || data.detail)) || 'Incorrect verification code. Please check your email inbox and enter the exact 6-digit code.';
           errorBox.textContent = msg;
           errorBox.style.display = 'block';
+          if (/revoked|expired|no active|maximum/i.test(msg)) {
+            if (otpCountdownInterval) clearInterval(otpCountdownInterval);
+            const timerText = document.getElementById('gate-timer-text');
+            const resendBtn = document.getElementById('gate-resend-btn');
+            if (timerText) timerText.style.display = 'none';
+            if (resendBtn) resendBtn.style.display = 'inline';
+            otpInput.value = '';
+          }
           otpInput.focus();
         }
       } catch (err) {
