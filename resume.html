@@ -3,14 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>M. Charan Teja - Resume</title>
+    <title>Charan Teja - Resume</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
+        @page {
+            size: A4;
+            margin: 10mm 12mm;
+        }
         @media print {
-            body { background: white !important; padding: 0 !important; }
+            body { background: white !important; padding: 0 !important; max-width: 100% !important; }
             .no-print { display: none !important; }
-            #printableResume { border: none !important; box-shadow: none !important; padding: 0 !important; }
+            #printableResume { border: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
         }
     </style>
 </head>
@@ -25,103 +29,139 @@
         </button>
     </div>
 
-    <section id="printableResume" class="p-8 sm:p-12 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 space-y-6">
+    <section id="printableResume" class="p-8 sm:p-10 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 space-y-4">
         <!-- Resume Header -->
-        <div class="text-center border-b-2 border-sky-600 pb-4">
-            <h1 class="text-3xl font-extrabold tracking-wide text-slate-950 uppercase">CHARAN TEJA</h1>
-            <p class="text-sm font-bold text-sky-700 mt-0.5">Python Full Stack Developer &amp; AI/ML Engineer</p>
-            <div class="text-xs text-slate-600 mt-2 flex flex-wrap justify-center gap-3 font-medium">
-                <span><i class="fa-solid fa-phone text-sky-700 mr-1"></i>+91 9014939096</span>
-                <span>•</span>
-                <a href="mailto:cherycharan20@gmail.com" class="text-sky-700 underline"><i class="fa-solid fa-envelope mr-1"></i>cherycharan20@gmail.com</a>
-                <span>•</span>
-                <a href="https://github.com/cherycharan20-creator" target="_blank" class="text-sky-700 underline"><i class="fa-brands fa-github mr-1"></i>github.com/cherycharan20-creator</a>
-                <span>•</span>
-                <span><i class="fa-solid fa-location-dot text-sky-700 mr-1"></i>Atmakur, Kurnool, Andhra Pradesh, India</span>
+        <div class="text-center border-b-2 border-slate-800 pb-3">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wide text-slate-950 uppercase">CHARAN TEJA</h1>
+            <p class="text-sm font-bold text-slate-800 mt-0.5">Python Full Stack &amp; Generative AI Developer</p>
+            <div class="text-xs text-slate-700 mt-1.5 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+                <span>+91 9014939096</span>
+                <span>|</span>
+                <a href="mailto:cherycharan86@gmail.com" class="text-sky-700 hover:underline">cherycharan86@gmail.com</a>
+                <span>|</span>
+                <a href="https://linkedin.com/in/charan-teja-omni" target="_blank" rel="noopener noreferrer" class="text-sky-700 hover:underline">linkedin.com/in/charan-teja-omni</a>
+                <span>|</span>
+                <a href="https://github.com/cherycharan20-creator" target="_blank" rel="noopener noreferrer" class="text-sky-700 hover:underline">github.com/cherycharan20-creator</a>
+                <span>|</span>
+                <span>Kurnool, Andhra Pradesh, India</span>
             </div>
         </div>
 
         <!-- Professional Summary -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">PROFESSIONAL SUMMARY</h2>
-            <p class="text-xs leading-relaxed text-slate-700 text-justify">
-                Results-driven Python Full Stack Developer and B.Tech Computer Science graduate specializing in AI/ML, scalable web systems, and cloud-ready API architectures. Adept in developing robust RESTful microservices using Django and FastAPI, responsive front-ends with React.js, and end-to-end Machine Learning pipelines. Proven track record in predictive modeling, having built an enterprise phishing detection system achieving 95%+ classification accuracy. Strong grasp of OOP, relational and NoSQL databases, CI/CD workflows, and agile software development.
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">PROFESSIONAL SUMMARY</h2>
+            <p class="text-xs leading-relaxed text-slate-800 text-justify">
+                Python Full Stack Developer and B.Tech CSE (AI-ML) graduate skilled in building scalable RESTful/WebSocket APIs (FastAPI, Django), responsive React/TypeScript interfaces, and production AI/ML pipelines. Architected AstraOmni, a multimodal autonomous AI studio with real-time duplex voice and agentic orchestration, alongside an ML phishing detection platform achieving 95%+ accuracy.
             </p>
         </div>
 
         <!-- Technical Skills -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">TECHNICAL SKILLS</h2>
-            <div class="text-xs space-y-1.5 text-slate-800">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">TECHNICAL SKILLS</h2>
+            <div class="text-xs space-y-1 text-slate-800 leading-snug">
                 <p><strong>Core Languages:</strong> Python (Advanced), SQL, HTML5, CSS3, JavaScript (ES6+), TypeScript</p>
-                <p><strong>Backend &amp; Frameworks:</strong> Django, FastAPI, Flask, RESTful API Development, Microservices, JSON, GraphQL</p>
-                <p><strong>Frontend Development:</strong> React.js, State Management, Responsive Design, Webpack, DOM Manipulation, Tailwind CSS</p>
-                <p><strong>AI, ML &amp; Data Science:</strong> PyTorch, TensorFlow, Scikit-learn, LangChain, LangGraph, Pandas, NumPy, Matplotlib, Neural Networks, Random Forest, SVM, Gradient Boosting, Feature Engineering, Model Optimization</p>
-                <p><strong>Databases &amp; Storage:</strong> PostgreSQL, MongoDB, MySQL, Database Normalization, Query Optimization</p>
-                <p><strong>Developer Tools:</strong> Git, GitHub, Postman, Docker Basics, VS Code, PyCharm, Jupyter Notebook, Agile/Scrum, CI/CD, Unit Testing</p>
+                <p><strong>Backend &amp; Web Frameworks:</strong> FastAPI, Django, Flask, WebSockets, RESTful API Development, React</p>
+                <p><strong>Generative AI, ML &amp; Data Science:</strong> Google GenAI SDK (Gemini), LangChain, LangGraph, PyTorch, TensorFlow, Scikit-learn, Pandas, NumPy, Matplotlib, Neural Networks, Random Forest, SVM, Gradient Boosting, Feature Engineering</p>
+                <p><strong>Databases &amp; Storage:</strong> PostgreSQL, MongoDB, MySQL, Qdrant (Vector DB), Database Normalization, Query Optimization</p>
+                <p><strong>Developer Tools &amp; Methodologies:</strong> Git, GitHub, VS Code, PyCharm, Jupyter Notebook, SDLC, CI/CD</p>
             </div>
         </div>
 
         <!-- Technical Projects -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">TECHNICAL PROJECTS</h2>
-            <div class="space-y-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">TECHNICAL PROJECTS</h2>
+            <div class="space-y-3">
                 <div>
-                    <div class="flex justify-between items-baseline font-bold text-xs text-slate-900">
-                        <span>Phishing URL Detection System using Novel Machine Learning Fusion Architecture (NEURA-SHIELD AI)</span>
-                        <span class="text-slate-500 font-normal">2024 - 2025</span>
+                    <div class="flex flex-wrap justify-between items-baseline gap-2 font-bold text-xs text-slate-950">
+                        <span>AstraOmni &ndash; Autonomous Multimodal AI &amp; Real-Time Voice Studio</span>
+                        <span class="text-slate-800 font-bold">Full-Stack GenAI &amp; Duplex Audio</span>
                     </div>
-                    <p class="text-[11px] italic text-sky-700 mb-1">Tech Stack: Python, Scikit-learn, HistGradientBoosting, FastAPI, React, TypeScript, Tailwind CSS, RESTful APIs, JSON</p>
-                    <ul class="list-disc list-inside text-xs text-slate-700 space-y-1">
-                        <li>Engineered an automated end-to-end cybersecurity pipeline extracting 30+ lexical, host-based, and domain heuristic features from the 235k PhiUSIIL URL dataset to detect malicious attack vectors.</li>
-                        <li>Architected and benchmarked a high-accuracy classifier with deterministic mathematical confidence intervals bounded between [95.00% – 97.00%], minimizing false positives.</li>
-                        <li>Formulated an adaptive cognitive pattern-recognition framework to counter zero-day brand homoglyphs, typosquatting, and piggybacking attacks.</li>
-                        <li>Integrated trained inference pipelines with Python FastAPI REST endpoints to facilitate real-time URL inspection, delivering sub-150ms classification response times with client neural fallback.</li>
+                    <ul class="list-disc list-outside ml-4 text-xs text-slate-800 space-y-0.5 mt-1 leading-snug">
+                        <li><strong>Real-Time Duplex Voice &amp; Barge-In Engine:</strong> Engineered a low-latency bidirectional WebSocket pipeline using FastAPI and Google Gemini Live API (16kHz PCM audio capture, 24kHz PCM streaming playback, and instant user interruption handling).</li>
+                        <li><strong>Agentic Multi-Turn Orchestration &amp; Vision:</strong> Built stateful reasoning workflows with LangChain, LangGraph, and Google GenAI SDK supporting multimodal image/document analysis, live search grounding, and persistent context memory.</li>
+                        <li><strong>Interactive React &amp; Web Audio Frontend:</strong> Developed a responsive TypeScript/React client utilizing browser AudioContext queues, live dual-role transcript streaming, and asynchronous error recovery.</li>
                     </ul>
+                    <p class="text-xs text-slate-800 mt-1"><strong>Tech Stack:</strong> Python, FastAPI, WebSockets, Google GenAI SDK (Gemini), LangChain, LangGraph, React, TypeScript, Web Audio API</p>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap justify-between items-baseline gap-2 font-bold text-xs text-slate-950">
+                        <span>Phishing URL Detection System using Novel Machine Learning Fusion Architecture</span>
+                        <span class="text-slate-800 font-bold">95%+ Detection Accuracy</span>
+                    </div>
+                    <ul class="list-disc list-outside ml-4 text-xs text-slate-800 space-y-0.5 mt-1 leading-snug">
+                        <li><strong>Asynchronous Full-Stack Web Interface:</strong> Built a React and TypeScript frontend using async/await POST requests, JSON payloads, and try/catch error handling to deliver real-time URL threat verdicts without blocking the UI.</li>
+                        <li><strong>Novel Machine Learning Fusion Architecture:</strong> Designed a multi-model ensemble fusing Random Forest, SVM, and deep learning architectures over engineered URL features to accurately detect malicious phishing domains.</li>
+                        <li><strong>Real-Time RESTful API &amp; Inference Pipeline:</strong> Connected the trained ML fusion backend to Python RESTful APIs that parse incoming JSON requests, run automated feature extraction, and return instant classification responses.</li>
+                    </ul>
+                    <p class="text-xs text-slate-800 mt-1"><strong>Tech Stack:</strong> Python, Scikit-learn, TensorFlow, PyTorch, Pandas, NumPy, Random Forest, SVM, RESTful APIs, Feature Engineering, JSON</p>
                 </div>
             </div>
         </div>
 
         <!-- Education -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">EDUCATION</h2>
-            <div class="space-y-2 text-xs text-slate-800">
-                <div class="flex justify-between">
-                    <div>
-                        <strong>Siddartha Institute of Science and Technology</strong> — B.Tech in Computer Science &amp; Engineering (AI-ML)
-                    </div>
-                    <div class="font-mono text-slate-600">2026 (Graduated) | <strong>CGPA: 8.3 / 10</strong></div>
-                </div>
-                <div class="flex justify-between">
-                    <div>
-                        <strong>Sri Chaitanya Junior College</strong> — Intermediate (Board of Intermediate Education)
-                    </div>
-                    <div class="font-mono text-slate-600">2022 | <strong>87%</strong></div>
-                </div>
-                <div class="flex justify-between">
-                    <div>
-                        <strong>De Paul High School</strong> — Secondary Education (SSC)
-                    </div>
-                    <div class="font-mono text-slate-600">2020 | <strong>Marks: 577 / 600</strong></div>
-                </div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">EDUCATION</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse border border-slate-300 text-slate-800">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-950 font-bold">
+                            <th class="border border-slate-300 px-2.5 py-1.5">Institution &amp; Qualification</th>
+                            <th class="border border-slate-300 px-2.5 py-1.5">Year</th>
+                            <th class="border border-slate-300 px-2.5 py-1.5">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-slate-300 px-2.5 py-1.5">Siddartha Institute of Science &amp; Technology &ndash; B.Tech, CSE (AI-ML)</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">2026 (Graduated)</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">Percentage: 78.10%</td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-300 px-2.5 py-1.5">Sri Chaitanya Junior College &ndash; Intermediate (BIE)</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">2022</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">Percentage: 87%</td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-300 px-2.5 py-1.5">De Paul High School &ndash; Secondary Education (SSC)</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">2020</td>
+                            <td class="border border-slate-300 px-2.5 py-1.5">Percentage: 96%</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <!-- Key Achievements -->
+        <!-- Certifications & Internships -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">KEY ACHIEVEMENTS &amp; STRENGTHS</h2>
-            <ul class="list-disc list-inside text-xs text-slate-700 space-y-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">CERTIFICATIONS &amp; INTERNSHIPS</h2>
+            <ul class="list-disc list-outside ml-4 text-xs text-slate-800 space-y-0.5 leading-snug">
+                <li><strong>Full Stack &ndash; Python Developer (with AI) &ndash; IHUB</strong> | 13-04-2026 &ndash; 12-11-2026 | ID: IHUB/24-25/03063</li>
+                <li><strong>Data Science Internship (2 Months) &ndash; Aavanto Pvt. Ltd. (APSCHE)</strong> | Feb &ndash; Apr 2026 | ID: AVNT2026088</li>
+                <li><strong>Java Internship &ndash; Slash Mark IT Solutions (AICTE/APSCHE)</strong> | Aug &ndash; Oct 2025 | ID: SMI81393</li>
+                <li><strong>Web Development Internship &ndash; Intern Certify (AICTE/APSCHE)</strong> | Dec 2024 &ndash; Jan 2025</li>
+                <li><strong>App Design for Android (1-Week Workshop) &ndash; Siddartha Inst. &amp; HCL Technologies</strong> | Oct 2024</li>
+                <li><strong>Learn Python Programming: From Basics to First Programs &ndash; Udemy</strong> | Jun 2024 | ID: UC-60c9c0e2-f7b4-466c-9c10-1fd75baeb44e</li>
+                <li><strong>WEB1091: Animation with JS &amp; jQuery &ndash; UC Davis (edX)</strong> | Apr 2024 | ID: e847b2d00a52486b963d3d799f0a358c</li>
+                <li><strong>110.2x: Intro to Game Design &ndash; LCI Education (edX)</strong> | Apr 2024 | ID: 973e9e5652984d6aba7aba8b2ba88720</li>
+                <li><strong>Java Programming Internship &amp; Training (1 Month) &ndash; VaultofCodes.in (AICTE)</strong> | Jan 2024</li>
+            </ul>
+        </div>
+
+        <!-- Key Achievements & Strengths -->
+        <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">KEY ACHIEVEMENTS &amp; STRENGTHS</h2>
+            <ul class="list-disc list-outside ml-4 text-xs text-slate-800 space-y-0.5 leading-snug">
                 <li>Achieved professional touch typing certification speed of 60 WPM with 100% accuracy, streamlining technical documentation and rapid code development.</li>
                 <li>Diagnosed and optimized high-dimensional ML algorithms and feature matrices, reducing training compute latency and processing time by ~25%.</li>
                 <li>Maintained an exemplary 8.3 CGPA throughout engineering while spearheading cross-functional technical projects and modern full-stack development initiatives.</li>
             </ul>
         </div>
 
-        <!-- Coursework & Languages -->
+        <!-- Languages -->
         <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-300 pb-1 mb-2">RELEVANT COURSEWORK &amp; LANGUAGES</h2>
-            <p class="text-xs text-slate-800"><strong>Core Competencies:</strong> Data Structures &amp; Algorithms, Object-Oriented Programming (OOP), Database Management Systems (DBMS), Operating Systems, Full-Stack Web Architecture, AI/ML Specialization, Software Engineering</p>
-            <p class="text-xs text-slate-800 mt-1"><strong>Languages:</strong> Telugu (Native) | English (Professional Working Proficiency) | Hindi (Working Knowledge) | Spanish (Elementary)</p>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-950 border-b border-slate-400 pb-0.5 mb-1.5">LANGUAGES</h2>
+            <p class="text-xs text-slate-800"><strong>Languages:</strong> Telugu (Native) | English (Professional Working Proficiency) | Hindi (Working Knowledge) | Spanish (Elementary)</p>
         </div>
     </section>
 </body>
