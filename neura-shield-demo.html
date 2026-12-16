@@ -1492,7 +1492,7 @@
       // 2. Secondary: Local FastAPI backend if running on :8000
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1800);
+        const timeoutId = setTimeout(() => controller.abort(), 9000);
         const response = await fetch(`${BACKEND_URL}/api/send-otp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
