@@ -1318,10 +1318,34 @@
     // ----------------- AUTHENTICATION MANAGER ----------------- //
     const AUTH_STORAGE_KEY = 'neura_shield_user_session';
     const BACKEND_URL = 'http://127.0.0.1:8000';
+    // Optional 24/7 Google Apps Script Web App URL (.../exec) from google-apps-script/Code.gs
+    // Enables real Gmail OTP delivery on GitHub Pages for phones & remote devices with zero secrets on GitHub.
+    const PUBLIC_OTP_WEBAPP_URL = '';
     let pendingAuthData = null;
     let otpCountdownInterval = null;
     let clientOtpMode = false;
     let clientGeneratedOtp = null;
+    let activeOtpProvider = 'fastapi'; // 'apps-script' | 'fastapi' | 'client-fallback'
+
+    async function callPublicOtpWebApp(payload, timeoutMs = 10000) {
+      if (!PUBLIC_OTP_WEBAPP_URL) return null;
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        // Uses text/plain CORS-simple POST so Google Apps Script executes without an OPTIONS preflight
+        const response = await fetch(PUBLIC_OTP_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        clearTimeout(tid);
+        return await response.json().catch(() => null);
+      } catch (err) {
+        clearTimeout(tid);
+        return null;
+      }
+    }
 
     function getAuthUser() {
       try {
@@ -1380,7 +1404,37 @@
       let backendData = null;
       let backendOnline = false;
 
-      // Primary: Live FastAPI Backend (Gmail SMTP from cherycharan20@gmail.com)
+      // 1. Primary (24/7 Cloud on GitHub Pages & Phones): Google Apps Script Gmail Web App if configured
+      if (PUBLIC_OTP_WEBAPP_URL) {
+        const gasData = await callPublicOtpWebApp({ action: 'send-otp', email, name });
+        if (gasData && gasData.email_sent) {
+          activeOtpProvider = 'apps-script';
+          clientOtpMode = false;
+          clientGeneratedOtp = null;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
+          document.getElementById('gate-step-email').style.display = 'none';
+          document.getElementById('gate-step-otp').style.display = 'block';
+          renderDeliverySuccess(email, 'Gmail SMTP Gateway');
+          document.getElementById('gate-otp-input').value = '';
+          startOtpCountdown(30);
+          setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
+          return;
+        }
+        if (gasData && (gasData.statusCode === 400 || gasData.statusCode === 429)) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
+          errorBox.textContent = gasData.message || 'Unable to dispatch OTP right now.';
+          errorBox.style.display = 'block';
+          return;
+        }
+      }
+
+      // 2. Primary Local / Secondary: FastAPI Backend (Gmail SMTP from cherycharan20@gmail.com)
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 9000);
@@ -1396,13 +1450,14 @@
         backendOnline = true;
 
         if (response.ok && backendData && backendData.email_sent) {
+          activeOtpProvider = 'fastapi';
           clientOtpMode = false;
           clientGeneratedOtp = null;
           document.getElementById('gate-step-email').style.display = 'none';
           document.getElementById('gate-step-otp').style.display = 'block';
           renderDeliverySuccess(email, 'Gmail SMTP Gateway');
           document.getElementById('gate-otp-input').value = '';
-          startOtpCountdown(60);
+          startOtpCountdown(30);
           setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
           return;
         }
@@ -1421,14 +1476,15 @@
         }
       }
 
-      // Offline Evaluator Fallback if FastAPI backend is offline
+      // 3. Offline Evaluator Fallback if FastAPI backend is offline
+      activeOtpProvider = 'client-fallback';
       clientOtpMode = true;
       clientGeneratedOtp = String(Math.floor(100000 + Math.random() * 900000));
       document.getElementById('gate-step-email').style.display = 'none';
       document.getElementById('gate-step-otp').style.display = 'block';
       renderOfflineOrFallbackOtpBanner(email, clientGeneratedOtp, backendOnline, backendData);
       document.getElementById('gate-otp-input').value = '';
-      startOtpCountdown(60);
+      startOtpCountdown(30);
       setTimeout(() => document.getElementById('gate-otp-input').focus(), 150);
     }
 
@@ -1561,6 +1617,35 @@
         return;
       }
 
+      if (activeOtpProvider === 'apps-script' && PUBLIC_OTP_WEBAPP_URL) {
+        try {
+          const gasData = await callPublicOtpWebApp({
+            action: 'send-otp',
+            email: pendingAuthData.email,
+            name: pendingAuthData.name
+          });
+          if (gasData && gasData.email_sent) {
+            if (errorBox) {
+              errorBox.textContent = `A fresh 6-digit passcode has been sent to ${pendingAuthData.email}. Please check your phone/inbox.`;
+              errorBox.style.display = 'block';
+              errorBox.style.borderColor = '#10b981';
+              errorBox.style.color = '#34d399';
+              errorBox.style.background = 'rgba(16, 185, 129, 0.15)';
+            }
+            startOtpCountdown(30);
+          } else if (errorBox) {
+            errorBox.textContent = (gasData && gasData.message) || 'Failed to resend email.';
+            errorBox.style.display = 'block';
+          }
+        } finally {
+          if (resendBtn) {
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Didn't receive code? Resend to Email";
+          }
+        }
+        return;
+      }
+
       try {
         const response = await fetch(`${BACKEND_URL}/api/send-otp`, {
           method: 'POST',
@@ -1639,6 +1724,38 @@
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.innerHTML = `<span>⏳ Verifying passcode...</span>`;
+      }
+
+      if (activeOtpProvider === 'apps-script' && PUBLIC_OTP_WEBAPP_URL) {
+        try {
+          const gasData = await callPublicOtpWebApp({
+            action: 'verify-otp',
+            email: pendingAuthData.email,
+            otp: enteredCode
+          });
+          if (gasData && gasData.success) {
+            completeLogin(gasData.name || pendingAuthData.name, gasData.email || pendingAuthData.email);
+          } else {
+            const msg = (gasData && gasData.message) || 'Incorrect verification code. Please check your email inbox and enter the exact 6-digit code.';
+            errorBox.textContent = msg;
+            errorBox.style.display = 'block';
+            if (/revoked|expired|no active|maximum/i.test(msg)) {
+              if (otpCountdownInterval) clearInterval(otpCountdownInterval);
+              const timerText = document.getElementById('gate-timer-text');
+              const resendBtn = document.getElementById('gate-resend-btn');
+              if (timerText) timerText.style.display = 'none';
+              if (resendBtn) resendBtn.style.display = 'inline';
+              otpInput.value = '';
+            }
+            otpInput.focus();
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
+        }
+        return;
       }
 
       try {
